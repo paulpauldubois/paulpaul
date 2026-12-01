@@ -619,6 +619,82 @@ Every hypothesis of this last theorem is public except `hI : LorentzIntertwines 
 That — and only that — is why the bracketed part of §3 + §4 + §5 remains one
 conditional step short of the challenge.
 
+# §5.1. Correction and sharpening of the boost-covering sketch
+
+*Added after an adversarial audit of the argument; the observations below
+refine (and partially correct) the motivation recorded in §5 and in the
+axiom's docstring in `MassGap.lean` (which carries the same
+"arbitrarily small `time`" phrase). The formal status of the node is
+unchanged: it is a declared axiom, so nothing compiled depends on the sketch
+being right. What changes is the honest bookkeeping of *what the intertwining
+could deliver and what it could not*.*
+
+## §5.1.1 The "arbitrarily small time" claim is false as stated
+
+For a wedge point $p$ (with $q(p)=\langle p,p\rangle \ge 0$, $t(p)\ge m$), the
+proper orthochronous orbit of $p$ is the hyperboloid $\{q = q(p)\}$, and the
+time coordinate along the orbit ranges over
+
+$$[\,\tau(p),\ \infty\,),\qquad \tau(p)=\sqrt{q(p)},$$
+
+attained at the rest frame of $p$. The infimum of $t(Lp)$ over boosts is
+therefore $\tau(p)$, **not $0$**: no boost ever makes the time of an image
+smaller than the invariant proper time. The correct statement is "time
+arbitrarily close to $\tau(p)$ from above". The same correction applies to
+the axiom's docstring in `MassGap.lean`.
+
+## §5.1.2 What the covering argument does and does not reach
+
+The wedge splits at the mass shell:
+
+* **Strict part** $\{q(p) < m^2,\ t(p) \ge m\}$: here $\tau(p) < m$, so some
+  boost lands the image in the (proved-null) slab $\{t < m\}$. The family
+  $\{L^{-1}\{t<m\}\}_L$ is an open cover of the strict part in a
+  second-countable space, hence has a countable subcover; countable unions of
+  null sets are null. **This half is genuinely derivable** from the rate plus
+  `LorentzIntertwines` — the boost-covering argument is sound for it.
+* **Shell** $\{q(p) = m^2,\ t(p) \ge m\}$ — the entire positive mass sheet
+  through the rest point: here $\tau(p) = m$, so **every** boost image has
+  $t' \ge m$ and no image ever enters the slab. The covering argument cannot
+  reach the shell. Yet the axiom asserts $q \le m^2$ (non-strict), so it
+  assumes shell nullity as an additional input that the intertwining does not
+  deliver.
+
+What would deliver the shell: the mass shell is a codimension-one
+Lebesgue-null set, so **absolute continuity of the diagonal spectral measures**
+(Källén–Lehmann-type regularity) would kill it. No such regularity datum
+exists in `PublicTheory.lean`, and spectral measures of Wightman theory are
+not automatically absolutely continuous — so this is a second (weaker,
+analytic) candidate missing datum, strictly not implied by
+`LorentzIntertwines` itself.
+
+## §5.1.3 The node is equivalent to the mass gap, not a step toward it
+
+Both inclusions are elementary, and one of them is already proved in the
+module (inside `diagonalNull_of_rate_of_intertwines`):
+
+$$\mathrm{LowRegion}(m) \subseteq \{t<m\} \cup W_m
+  \qquad\text{(proved: `hsub` in the file)},$$
+$$W_m \subseteq \mathrm{LowRegion}(m)
+  \qquad\text{(for $m>0$: cone ✓, $q\le m^2$ ✓, and $t \ge m > 0$ forces $p \neq 0$)}.$$
+
+Given `hW0` and the uniform rate (both available — the slab half is proved),
+slab nullity is free, hence
+
+$$\bigl(\mu_\psi(W_m)=0\ \forall \psi\bigr)\ \iff\ \bigl(\mu_\psi(\mathrm{LowRegion}\,m)=0\ \forall \psi\bigr)\ \iff\ \texttt{MassGap}\ T\ m.$$
+
+**The axiom is therefore not a technical lemma on the way to the gap — it is
+a restatement of the mass gap itself**, in the physically motivated language
+of Lorentz intertwining. The intertwining hypothesis makes the assumption
+principled (its translation analogue `translationCompatibility` *is* public;
+the same datum gates the state-level frame independence of the gap in
+`TimeDilation.lean`'s `gap_boost_invariant`), but it does not reduce the
+logical strength of what is being assumed. The honest verdict "proved modulo
+one node" should accordingly be read as: *the mass gap is equivalent to one
+unproved, unrefuted datum — the intertwining-backed wedge-nullity statement —
+whose strict half is recoverable by boost covering and whose shell half
+additionally awaits a measure-regularity input.*
+
 # §6. The massless wedge: concrete obstruction to the slab-only argument
 
 The ruled-out status is not an artefact of Lean's formalization; it is witnessed
