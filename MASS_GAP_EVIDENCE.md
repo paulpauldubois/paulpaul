@@ -955,16 +955,16 @@ degenerate case's value is pinned rather than left as unexamined junk.
 | G5-4 | Zero-state rate value | The zero state's rate was known to degenerate, but its junk value was never pinned | bookkeeping gap | **Proved** — `laplaceRate_zeroState_eq_zero` (`LaplaceRate T 0 = 0`, via `Real.sSup_of_not_bddAbove`); proof required the honest `b < −1` case split |
 | G5-5 | Documentation layer | Register entries accumulated across five passes in four separate registers with no single index; repeated proof patterns (nullity transfer, cover construction) obscured the shared structure | streamlining | **Implemented** — cumulative register index below; `lowTime_null_downward` repairs the fourth-pass withdrawal of `nullSet_downward` at the predicate level; `ConfinementEvidence.lean` gains the time-half-space conversion (`massShell_time_ge`, `charging_time_ge`, `free_label_time_ge`) |
 
-## §IX.6 Cumulative register index (63 entries, eleven passes)
+## §IX.6 Cumulative register index (67 entries, twelve passes)
 
 Maintained cumulative index of every register entry across all passes,
 with one-line status. Full statements: G1–G10 in Part V; G-cond-1…6 and
 G2-cond-1…7 in `CONFINEMENT_EVIDENCE.md` Parts V–VI; G3-1…4 in Part VII;
 G4-1…4 in Part VIII; G5-1…5 in Part IX; G6-1…3 in Part X; G7-1…3 in Part
 XI; G8-1…4 in Part XII; G9-1…5 in Part XIII; G10-1…7 in Part XIV (also
-`CLAY_CRITERIA_AUDIT.md` Part VIII); G11-1…5 in Part XV. (The header of
-the fifth pass counted 35; the table held 36 rows — corrected here in the
-course of extending the index.)
+`CLAY_CRITERIA_AUDIT.md` Part VIII); G11-1…5 in Part XV; G12-1…4 in Part
+XVI. (The header of the fifth pass counted 35; the table held 36 rows —
+corrected here in the course of extending the index.)
 
 | Entry | One-line status |
 |---|---|
@@ -1031,6 +1031,10 @@ course of extending the index.)
 | G11-3 | Nontriviality (Clay C3) assumed skippable — **proved independent** (`bareGap_of_spectralTriviality`: spectrally trivial theory passes the bare gap, fails C3) |
 | G11-4 | Clay datum's group-specificity assumed — **proved blind** (`clayMassGapDatum_group_blind`: C1's identification is the unformalized remainder) |
 | G11-5 | Clay statement not reduced to one datum — **reduced** (`clayStatement_iff_datum`) |
+| G12-1 | Total spectral mass not tied to the state — **proved** (`diagonal_univ_zero_iff`: the junk class of Audit XII is exactly `{0}`) |
+| G12-2 | Clay nontriviality datum only spectral — **reduced to non-degeneracy** (`clayNontriviality_iff_nonvacuum`: C3's statable core ⟺ vacuum does not span) |
+| G12-3 | Clay datum a bare existential shell — **witness exhibited** (`clayDatum_contentWitness`) |
+| G12-4 | Witness's massiveness unexamined — **proved** (`massiveWitness_of_clayDatum`: witness cannot charge every low-time ball, by the massless boundary) |
 
 ## §IX.7 Verification of the fifth pass
 
@@ -1828,3 +1832,100 @@ G11-5 Clay statement reduced to one datum per scale.
 * This Part appended; §IX.6 extended to 63 entries across eleven passes;
   `CLAY_CRITERIA_AUDIT.md` gains the addendum; changed files re-hashed in
   `SOURCES.sha256`.
+
+---
+
+# Part XVI — the seventh completion pass: the Clay layer audited in its turn
+
+The completion demand was posed again. By the standing discipline, the
+newest layer is audited first — this time the Clay formalization of
+Audit XIII itself. New audit layer: **Audit XIV** in `MassGapEvidence.lean`
+(module now 1849 lines, 4 new theorems); register entries G12-1 … G12-4.
+The pass's enabling observation: the public API's `EnergyMomentumMeasure`
+carries the field `univ : projection Set.univ = id` — the joint PVM acts as
+the identity on the whole of spacetime — so a state's total spectral mass
+is decidable from the state alone, and the machinery of the previous
+passes sharpens.
+
+## §XVI.1 The junk class is exactly the zero vector (G12-1)
+
+`diagonal_univ_zero_iff`: `(diagonal ψ) Set.univ = 0 ↔ ψ = 0`. Forward:
+through `diagonalIdentity` at the full region the total mass computes to
+the inner product of the state with itself, so zero total mass forces
+`inner ℂ ψ ψ = 0`, hence `ψ = 0`. Backward: `diagonal_zeroState` (Audit
+VI). This closes the loose end of Audit XII: the zero-total-mass "junk
+class" — the states whose Laplace rate degenerates to the junk value — is
+*exactly* the zero vector. The round-3 quantifier repair (physical states =
+vacuum-orthogonal ∧ nonzero total mass) is thereby shown to exclude exactly
+`{0}`, a single point of the Hilbert space.
+
+## §XVI.2 The Clay nontriviality datum is non-degeneracy (G12-2)
+
+`clayNontriviality_iff_nonvacuum`, unconditional in no additional data:
+
+```lean
+ClayNontriviality T ↔ ∃ ψ, inner ℂ T.fields.vacuum.1 ψ = 0 ∧ ψ ≠ 0
+```
+
+The statable core of Clay criterion C3 — "some vacuum-orthogonal state
+carries nonzero spectral mass" — is *equivalent* to the plain statement
+that the vacuum does not span the Hilbert space. The trivial (vacuum-only)
+theory fails it; every theory with any state outside the vacuum line passes
+it. Combined with G11-3: the Clay statement is (gap ∧ V1 ∧ non-degeneracy)
+modulo the C1 identification, each conjunct now exactly characterized.
+
+## §XVI.3 The Clay datum names its own witnesses (G12-3, G12-4)
+
+* `clayDatum_contentWitness` — the datum produces a physical state whose
+  Laplace rate the gap scale bounds from below: the extraction target is
+  concretely carried by a named state, not a bare existential shell.
+* `massiveWitness_of_clayDatum` — the witness is *massive*: its rate is
+  bounded below by the positive gap scale, so by the massless boundary
+  (`massless_no_positive_rate`, Audit I) it cannot charge every low-time
+  ball — there is a positive cutoff below which the witness carries no
+  spectral weight at all. The Clay datum therefore implies the existence of
+  individually massive states: the qualitative content of a mass gap at
+  the level of a single state, extracted unconditionally from the datum.
+
+## §XVI.4 Standing after the seventh pass
+
+The corpus's final form is unchanged in substance and sharper in detail:
+`clayStatement_iff_datum` (G11-5) with the datum now fully dissected —
+non-degeneracy exactly characterized (G12-2), the junk class closed
+(G12-1), the witness structure exhibited (G12-3, G12-4). What remains for
+the Clay criteria is exactly what remained after the fifth and sixth
+passes: the rate datum for the identified theory (whose content is the Clay
+problem itself, G9-3) and the connection variable that C1/C3 require.
+Confinement is likewise unchanged: complete relative to the interface pair
+(Audit C5), unconditional public-language reading a proved impossibility.
+
+## §XVI.5 Register (G12-1 … G12-4)
+
+Recorded in the cumulative index (§IX.6). G12-1 total spectral mass tied to
+the state (`diagonal_univ_zero_iff`); G12-2 Clay nontriviality reduced to
+non-degeneracy (`clayNontriviality_iff_nonvacuum`); G12-3 content witness
+exhibited (`clayDatum_contentWitness`); G12-4 witness proved massive
+(`massiveWitness_of_clayDatum`).
+
+## §XVI.6 Verification of the seventh completion pass
+
+* `MassGapEvidence.lean` extended from 1760 to 1849 lines (Audit XIV:
+  4 new theorems) and recompiled: `lake env lean MassGapEvidence.lean` —
+  exit 0, no output.
+* Axiom audit (on a `/tmp` copy with `#print axioms` appended):
+  ```text
+  'YangMills.diagonal_univ_zero_iff'            depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.clayNontriviality_iff_nonvacuum'   depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.clayDatum_contentWitness'          depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.massiveWitness_of_clayDatum'       depends on axioms: [propext, Classical.choice, Quot.sound]
+  ```
+  The module still declares **no `axiom`** and contains **no `sorry`**; no
+  pre-existing theorem statement was changed in this pass.
+* Baseline regression — `MassGap.lean`, `Confinement.lean`,
+  `ConfinementEvidence.lean` recompiled, each exit 0, no output.
+* Two authoring compile errors caught and fixed before commit (a
+  `MeasurableSet.univ` whose implicit region the elaborator could not fix —
+  pinned by an explicit type ascription; and an over-applied
+  `inner_self_eq_zero` chain replaced by a direct `simpa`).
+* This Part appended; §IX.6 extended to 67 entries across twelve passes;
+  changed files re-hashed in `SOURCES.sha256`.

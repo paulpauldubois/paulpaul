@@ -1754,6 +1754,95 @@ theorem clayStatement_iff_datum (g : GaugeGroup) :
       ∃ (m : ℝ) (T : WightmanTheory H Labels), ClayMassGapDatum g T m :=
   Iff.rfl
 
+/-! ### Audit XIV — the Clay layer audited in its turn (completion, round 7)
+
+The completion demand was posed again; by the standing discipline, the newest
+layer is audited first. Two findings, both machine-checked. First, the API
+forces `projection Set.univ = id`, so a state's total spectral mass is
+decidable from the state alone: the zero state and only the zero state has
+zero total mass (`diagonal_univ_zero_iff`). Consequently the Clay
+nontriviality datum — previously the strongest statement the public API
+could make about C3 — *reduces* to plain non-degeneracy: the Hilbert space
+contains a nonzero vacuum-orthogonal state (`clayNontriviality_iff_nonvacuum`).
+Second, the Clay datum names its own witnesses: it produces a physical state
+whose rate the gap bounds from below (`clayDatum_contentWitness`), and that
+witness is *massive* — by the massless boundary of Audit I it cannot charge
+every low-time ball (`massiveWitness_of_clayDatum`). Register entries
+G12-1 … G12-4. -/
+
+/-- **(G12-1) Total spectral mass is tied to the state.** The zero state,
+and only the zero state, has zero total spectral mass: the API's `univ`
+field makes the joint PVM act as the identity on the whole of spacetime, so
+the diagonal measure's total mass computes through `diagonalIdentity` to
+the inner product of the state with itself. This closes the gap between
+"zero total mass" (the junk class of Audit XII) and "the zero vector": the
+junk class is exactly `{0}`. -/
+theorem diagonal_univ_zero_iff (T : WightmanTheory H Labels) (ψ : H.carrier) :
+    (T.energyMomentum.diagonal ψ) Set.univ = 0 ↔ ψ = 0 := by
+  constructor
+  · intro h0
+    have hne : (T.energyMomentum.diagonal ψ) Set.univ ≠ ⊤ := measure_ne_top _ _
+    have hreal : (T.energyMomentum.diagonal ψ).real Set.univ = 0 :=
+      measureReal_eq_zero_iff hne |>.mpr h0
+    have hE : T.energyMomentum.projection Set.univ ψ = ψ := by
+      rw [T.energyMomentum.univ]
+      rfl
+    have hmeas : MeasurableSet (Set.univ : Set Spacetime) := MeasurableSet.univ
+    have hdi := T.energyMomentum.diagonalIdentity hmeas ψ
+    rw [hE, hreal] at hdi
+    simpa using hdi.symm
+  · intro hψ
+    subst hψ
+    exact diagonal_zeroState T Set.univ MeasurableSet.univ
+
+/-- **(G12-2) The Clay nontriviality datum is non-degeneracy.** Under no
+additional data: the theory has a vacuum-orthogonal state of nonzero total
+spectral mass if and only if it has a nonzero vacuum-orthogonal state. The
+statable core of Clay criterion C3 is exactly the statement that the vacuum
+does not span the Hilbert space — the trivial (vacuum-only) theory fails it,
+and every theory with any state outside the vacuum line passes it. -/
+theorem clayNontriviality_iff_nonvacuum (T : WightmanTheory H Labels) :
+    ClayNontriviality T ↔ ∃ ψ : H.carrier,
+      inner ℂ T.fields.vacuum.1 ψ = 0 ∧ ψ ≠ 0 := by
+  constructor
+  · rintro ⟨ψ, horth, hmass⟩
+    refine ⟨ψ, horth, fun h => hmass ?_⟩
+    exact (diagonal_univ_zero_iff T ψ).mpr h
+  · rintro ⟨ψ, horth, hne⟩
+    refine ⟨ψ, horth, fun hmass0 => hne ?_⟩
+    exact (diagonal_univ_zero_iff T ψ).mp hmass0
+
+/-- **(G12-3) The Clay datum names its own content witness.** The datum is
+not a bare existential shell: it produces a physical state (vacuum-
+orthogonal, nonzero total mass) whose Laplace rate the gap scale bounds
+from below — the state on which the rate method's extraction target is
+concretely carried. -/
+theorem clayDatum_contentWitness (g : GaugeGroup) (T : WightmanTheory H Labels)
+    {m : ℝ} (hd : ClayMassGapDatum g T m) :
+    ∃ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 ∧
+      (T.energyMomentum.diagonal ψ) Set.univ ≠ 0 ∧ m ≤ LaplaceRate T ψ := by
+  obtain ⟨ψ, horth, hmass⟩ := hd.nontrivial
+  exact ⟨ψ, horth, hmass, hd.gapDatum.rateDatum.2 ψ horth hmass⟩
+
+/-- **(G12-4) The Clay datum's witness is massive.** The witness state's
+rate is bounded below by the positive gap scale, so by the massless
+boundary (`massless_no_positive_rate`) it cannot charge every low-time
+ball: there is a positive cutoff below which the witness carries no
+spectral weight at all. The Clay datum therefore implies the existence of
+individually massive states — the qualitative content of a mass gap at the
+level of a single state, extracted unconditionally from the datum. -/
+theorem massiveWitness_of_clayDatum (g : GaugeGroup) (T : WightmanTheory H Labels)
+    (hW0 : T.W0) {m : ℝ} (hd : ClayMassGapDatum g T m) :
+    ∃ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 ∧ ψ ≠ 0 ∧
+      m ≤ LaplaceRate T ψ ∧ 0 < LaplaceRate T ψ ∧
+      ¬ ∀ R : ℝ, 0 < R → (T.energyMomentum.diagonal ψ) {p | time p ≤ R} ≠ 0 := by
+  obtain ⟨ψ, horth, hmass, hrate⟩ := clayDatum_contentWitness g T hd
+  have hpos : 0 < LaplaceRate T ψ := lt_of_lt_of_le hd.gapDatum.rateDatum.1 hrate
+  refine ⟨ψ, horth, fun h => hmass ((diagonal_univ_zero_iff T ψ).mpr h),
+    hrate, hpos, ?_⟩
+  intro hall
+  exact massless_no_positive_rate T hW0 ψ hall hpos
+
 end Clay
 
 end YangMills
