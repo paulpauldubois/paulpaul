@@ -482,6 +482,7 @@ list is now complete.
 | The method hallucinates gaps in massless sectors | **REFUTED** | `massless_no_positive_rate` |
 | The wedge axiom overreaches its conclusion | **REFUTED** | `massGap_iff_wedgeNull` (equivalence) |
 | The proved half hides unstated assumptions | **REFUTED** | 0 axioms, 0 sorries; all measurability proved |
+| V3 (rate positivity) is an independent gap | **REFUTED** | `rateBound_of_vacuumAtom` — V3 follows from V1 plus the gap (Part VII) |
 | The reverse reading needs an unstated atom | **CONFIRMED, LEDGERED** | `VacuumAtom` (V1), `slabNull_iff_vacuumAtom` |
 | The shell is unreachable by boosts | **CONFIRMED** (prior) | §5.1.2; `restPoint_mem_wedge` |
 | The constructive layer omits the gap | **CONFIRMED** | `ChallengeSpec.JointExistence` (V3) |
@@ -492,7 +493,7 @@ list is now complete.
 |---|---|---|---|
 | V1 | `VacuumAtom T` — no vacuum-orthogonal state charges `{0}` | Missing; equivalent to reverse slab half under the gap (`slabNull_iff_vacuumAtom`) | Spectral simplicity of zero in genuine Wightman theory (`E({0})` = vacuum projection) |
 | V2 | Shell nullity `{q = m²}` | Missing (§5.1.2 of `MassGapProof.md`) | Absolute continuity of the diagonal measures; or any shell-reaching estimate |
-| V3 | Uniform rate positivity `∀ ψ, m ≤ LaplaceRate T ψ` | Missing (`JointExistence` silent) | Extraction from Wilson-loop decay in the constructive layer |
+| V3 | Uniform rate positivity `∀ ψ, m ≤ LaplaceRate T ψ` | **Conditional on V1** (third pass, Part VII): `rateBound_of_vacuumAtom` — the gap plus the vacuum atom imply the rate machinery accepts the gap scale, for every vacuum-orthogonal state; not an independent datum | V1 (spectral simplicity of zero); extraction from Wilson-loop decay remains the unconditional route |
 
 ---
 
@@ -618,3 +619,150 @@ corrections that are implementable.
   The module still declares **no axiom** and contains **no `sorry`**.
 * `TIME_DILATION_SCENARIOS.md` — Appendix C appended; `MASS_GAP_EVIDENCE.md`
   — this Part appended; all changed files re-hashed in `SOURCES.sha256`.
+
+---
+
+# Part VII — The third pass (combined corpus): the ledger collapses from three open items to two
+
+This Part was added after a third pass over the *combined* mass-gap and
+confinement corpora, with the mandate: detail every remaining proof crack,
+correct what is correctable, and refine the Lean/Markdown account. The pass
+produced one substantive structural result — the **V1 ⇒ V3 reduction** — plus
+three smaller corrections, all implemented in `MassGapEvidence.lean` (new
+Audit VI) and registered below as G3-1 … G3-4.
+
+## §VII.1 The headline: V3 is not an independent gap
+
+Before this pass the missing-input ledger read: three open items, V1 (vacuum
+atom), V2 (shell regularity), V3 (uniform rate positivity), apparently
+independent. The third pass proves that **V3 follows from V1 plus the gap
+itself**, so the ledger has effectively two roots, not three:
+
+* **`rateBound_of_vacuumAtom`** (Audit VI): given `W0`, the mass gap
+  `MassGap T m`, the vacuum-atom datum `VacuumAtom T`, and a state ψ
+  orthogonal to the vacuum, `RateBound T ψ m` holds — the Laplace rate
+  machinery *accepts the gap scale*. The proof composes two existing
+  machine-checked links in the reverse of their previous orientation:
+  `gap_to_slab_atom` (slab nullity ⟺ atom, under the gap) converts the atom
+  into nullity of the slab `{time < m}`, and the new
+  `rateBound_of_lowTimeNull` converts slab nullity into rate admissibility.
+* **`laplaceRate_ge_of_vacuumAtom`**: with nonzero total spectral mass for ψ,
+  the gap scale is a *lower bound* on `LaplaceRate T ψ` — the exact converse
+  of the proved `slabNull_of_rate`.
+* **`laplaceRate_eq_of_vacuumAtom`**: if, in addition, spectral weight comes
+  arbitrarily close to the gap from above (`hclose`), the rate *computes the
+  gap exactly*: `LaplaceRate T ψ = m`. The rate method is not merely a
+  witness-bearer for the conditional architecture; under V1 it is a gap
+  detector.
+
+The methodological meaning: attacking the proof by "eliminating V3" is
+impossible without eliminating V1 — they are one datum. The open work is
+now precisely: **V1** (spectral simplicity of zero in genuine Wightman
+theory; the public API cannot state it) and **V2** (shell regularity;
+absolute continuity, `shellNull_of_absolutelyContinuous`).
+
+## §VII.2 The supporting results (Audit VI of `MassGapEvidence.lean`)
+
+* **`rateBound_of_lowTimeNull`** — the converse half of the method's
+  exactness. If the spectral weight of ψ vanishes on the slab
+  `{time < t₀}`, then `RateBound T ψ t₀` holds, with constant the *total*
+  spectral mass `μ(univ)` and threshold `s₀ = 0`. Notably this needs **no
+  `W0`**: it is pure measure theory on the diagonal measure. The proof
+  splits the damped mass at the closed half-space `{t₀ ≤ time p}` (the
+  complement carries nothing, by hypothesis), dominates the integrand on the
+  half-space by its value at the boundary `t₀` (exp is antitone for
+  `s ≥ 0`), and bounds the half-space's mass by the total mass — which is
+  finite, so `C = (μ univ).toReal` is admissible
+  (`measure_ne_top`, `ENNReal.ofReal_toReal`).
+* **`rateBound_slab_null`** — the slab half extracted from
+  `slab_null_of_rate`'s proof body and promoted to a named lemma (G3-4):
+  a rate bound at `a` forces every slab `{time ≤ R}`, `R < a`, to be null.
+  `slab_null_of_rate` now *reuses* it, so the two directions of the method
+  share one proof of the core estimate.
+* **`exists_lowTime_of_nonzero`** — continuity from below over the countable
+  cover `{time < n}` (`Set.eq_univ_of_forall` + `measure_iUnion_null`): a
+  state with nonzero total spectral mass charges some strict time slab.
+* **`rateSet_bddAbove`** — under nonzero total mass, the rate set
+  `{m | RateBound T ψ m}` is bounded above: any slab of positive mass below
+  `m₁` caps every admissible rate at `m₁` (via `rateBound_slab_null`). This
+  is what licenses `le_csSup` in the two lower-bound theorems.
+* **`measurableSet_time_lt`** — measurability of the strict time half-space
+  (twin of `measurableSet_time_le`), the last missing measurability fact in
+  the slab story.
+* **`laplaceRate_ge_of_lowTimeNull`** — the general lower-bound form: slab
+  nullity at `t₀` + nonzero total mass ⟹ `t₀ ≤ LaplaceRate T ψ`.
+
+## §VII.3 The zero-mass edge case (G3-2), stated honestly
+
+The lower bounds above carry the explicit hypothesis
+`(T.energyMomentum.diagonal ψ) Set.univ ≠ 0`, and the reason is not cosmetic.
+For a state whose diagonal measure is *identically zero*, every
+`RateBound T ψ m` holds vacuously (the damped mass is `0`), so the rate set
+is *all of `ℝ`*, unbounded above — and `sSup` of an unbounded set in `ℝ` is
+junk (`0` in Lean's real `sSup`), which would make the statement
+`t₀ ≤ LaplaceRate T ψ` **false**. The audit therefore does not claim the
+lower bound unconditionally: it isolates the degenerate state as the *only*
+obstruction (`exists_lowTime_of_nonzero`, `rateSet_bddAbove`) and states
+each lower bound with the exact hypothesis that excludes it. A state with
+zero diagonal measure is physically inert (it charges no region at all), so
+the hypothesis costs nothing in applications — but it is recorded, not
+hidden.
+
+## §VII.4 Third-pass register (G3-1 … G3-4)
+
+| # | Location | Gap (exact statement) | Type | Correction implemented |
+|---|---|---|---|---|
+| G3-1 | `MASS_GAP_EVIDENCE.md` ledger; Part IV conclusion 4 | V3 was carried as an independent open datum alongside V1; the ledger overcounted the open work | ledger overcount | **Corrected** — `rateBound_of_vacuumAtom` (Lean, Audit VI) proves V3 from V1 + gap; ledger table V3 row rewritten as *conditional on V1*; the open work is two-fold (V1, V2) |
+| G3-2 | `LaplaceRate` lower bounds (none existed) | The rate set is unbounded above for zero-mass states, so an unqualified `t₀ ≤ rate` statement is *false* in that edge case | false-statement risk (caught before it was made) | **Isolated** — `exists_lowTime_of_nonzero` + `rateSet_bddAbove`; every lower bound carries the exact nonzero-mass hypothesis, with the degenerate case documented in §VII.3 |
+| G3-3 | `slab_null_of_rate` ⟷ `rate_le_of_lowTime_mass` | Exactness of the rate method was proved only from above (mass caps the rate); the converse direction (nullity ⟹ admissibility) had no Lean counterpart | missing converse | **Proved** — `rateBound_of_lowTimeNull`, `laplaceRate_ge_of_lowTimeNull`, and the capstone `laplaceRate_eq_of_vacuumAtom` (rate = gap exactly, under V1 + gap + nonzero mass + weight arbitrarily close above) |
+| G3-4 | `slab_null_of_rate` proof body (~80 lines) | The core Chebyshev–Laplace estimate existed only inline inside one theorem, unreachable from the reverse direction | structural duplication | **Refactored** — core extracted as `rateBound_slab_null`; `slab_null_of_rate` re-proved from it; both directions re-audited |
+
+## §VII.5 What the confinement audit of the same pass found
+
+The third pass covered both corpora. On the confinement side
+(`Confinement.lean`, `ConfinementEvidence.lean` through its second pass):
+**no new proof cracks were found** — the massless-blind-spot correction
+(G2-cond-1), the condensate structure (G2-cond-5), and the heavy-charging
+equivalence (G2-cond-3) survive re-examination unchanged, and the
+confinement verdict (RULE OUT as a public-language derivation) stands on the
+audited predicate set. The cross-corpus links relevant here are recorded in
+`CONFINEMENT_EVIDENCE.md` Appendix C: the gap condition is the *same*
+predicate in both ledgers (`MassGap` ≡ `GapCondition`), so the V1 ⇒ V3
+reduction tightens the confinement ledger's dependence structure as well —
+wherever the confinement argument consumed "the gap is proved modulo one
+node", it now consumes "the gap is proved modulo one datum (V1), with V3
+conditional on it".
+
+## §VII.6 Verification of the third pass
+
+* `MassGapEvidence.lean` — extended from 729 to 907 lines (Audit VI: 12 new
+  declarations incl. the refactor) and recompiled:
+  `lake env lean MassGapEvidence.lean` — **exit 0, no output**
+  (Lean v4.32.0, Mathlib snapshot `81a5d257c8e410db227a6665ed08f64fea08e997`):
+  **0 errors, 0 warnings, 0 sorries**.
+* Axiom audit (round 3) — all nine new/renamed declarations plus the
+  refactored `slab_null_of_rate` and its dependents:
+
+  ```text
+  'YangMills.rateBound_slab_null'            depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.measurableSet_time_lt'          depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.rateBound_of_lowTimeNull'       depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.exists_lowTime_of_nonzero'      depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.rateSet_bddAbove'               depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.laplaceRate_ge_of_lowTimeNull'  depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.rateBound_of_vacuumAtom'        depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.laplaceRate_ge_of_vacuumAtom'   depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.laplaceRate_eq_of_vacuumAtom'   depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.slab_null_of_rate'              depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.slabNull_of_rate'               depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.massGap_iff_wedgeNull'          depends on axioms: [propext, Classical.choice, Quot.sound]
+  ```
+
+  The module still declares **no `axiom`** and contains **no `sorry`**; no
+  pre-existing theorem statement was changed (the refactor touches proof
+  bodies only).
+* Baseline regression — all six sibling modules recompiled, each exit 0,
+  no output: `MassGap.lean`, `Confinement.lean`, `TimeDilation.lean`,
+  `NegativeTime.lean`, `Unification.lean`, `ConfinementEvidence.lean`.
+* `CONFINEMENT_EVIDENCE.md` Appendix C appended; this Part appended;
+  changed files re-hashed in `SOURCES.sha256`.

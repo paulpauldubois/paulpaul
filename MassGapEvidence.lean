@@ -38,6 +38,18 @@ New results (none of them in `MassGap.lean`):
   contains no such statement.
 * `massGap_mono` — interval structure: the gap parameters are downward
   closed, so the supremal gap is the meaningful object.
+* Audit VI (third pass) — **the V1 ⇒ V3 reduction**: `rateBound_of_vacuumAtom`
+  proves that under the gap and the vacuum-atom datum the rate machinery
+  accepts the gap scale, so ledger item V3 (rate positivity) is *conditional
+  on V1* and not an independent gap. Supporting results:
+  `rateBound_slab_null` (the slab half extracted from `slab_null_of_rate` for
+  reuse), `rateBound_of_lowTimeNull` (slab nullity ⇒ rate admissibility, the
+  converse half of the method's exactness), `exists_lowTime_of_nonzero` and
+  `rateSet_bddAbove` (the zero-mass edge case isolated: it is the *only*
+  obstruction to a rate lower bound), `laplaceRate_ge_of_lowTimeNull`,
+  `laplaceRate_ge_of_vacuumAtom`, and `laplaceRate_eq_of_vacuumAtom` (the
+  rate computes the gap exactly when spectral weight comes arbitrarily close
+  above it).
 
 No `sorry` and no `axiom`; nothing is assumed beyond the public language.
 -/
@@ -209,82 +221,91 @@ theorem exists_lt_of_rate (T : WightmanTheory H Labels) (hW0 : T.W0) (ψ : H.car
     ∃ a : ℝ, a ∈ {m : ℝ | RateBound T ψ m} ∧ R < a :=
   exists_lt_of_lt_csSup (rateSet_nonempty T hW0 ψ) (lt_of_lt_of_le hR hm)
 
+/-- **The slab half, read from a rate bound directly.** A rate bound at `a`
+forces every slab `{time ≤ R}` with `R < a` to be null. Extracted from
+`slab_null_of_rate` (whose proof body this is) so that Audit VI can reuse it
+in the reverse direction, where the *rate set membership* is the conclusion
+rather than the hypothesis. -/
+theorem rateBound_slab_null (T : WightmanTheory H Labels) (ψ : H.carrier)
+    {a R : ℝ} (hbound : RateBound T ψ a) (hR : R < a) :
+    (T.energyMomentum.diagonal ψ) {p | time p ≤ R} = 0 := by
+  obtain ⟨-, ⟨C, s₀, hbound⟩⟩ := hbound
+  have hapos : 0 < a - R := by linarith
+  have hprod : ∀ t : ℝ,
+      ENNReal.ofReal (Real.exp (t * R)) * ENNReal.ofReal (Real.exp (-(t * R))) = 1 := by
+    intro t
+    have hsum : t * R + -(t * R) = 0 := by ring
+    have hex : Real.exp (t * R) * Real.exp (-(t * R)) = 1 := by
+      rw [← Real.exp_add, hsum, Real.exp_zero]
+    rw [← ENNReal.ofReal_mul (Real.exp_nonneg _), hex, ENNReal.ofReal_one]
+  have hgoal' : ∀ t : ℝ, Real.exp (t * R) * ((C : ℝ) * Real.exp (-a * t)) =
+      (C : ℝ) * Real.exp (-((a - R) * t)) := by
+    intro t
+    have hlift : -((a - R) * t) = t * R + -a * t := by ring
+    rw [hlift, Real.exp_add]
+    ring
+  have hgoal : ∀ t : ℝ, ENNReal.ofReal (Real.exp (t * R)) *
+      ENNReal.ofReal ((C : ℝ) * Real.exp (-a * t)) =
+      ENNReal.ofReal ((C : ℝ) * Real.exp (-((a - R) * t))) := by
+    intro t
+    rw [← ENNReal.ofReal_mul (Real.exp_nonneg _)]
+    exact congrArg ENNReal.ofReal (hgoal' t)
+  have hkey : ∀ t : ℝ, max s₀ 0 ≤ t → (T.energyMomentum.diagonal ψ) {p | time p ≤ R} ≤
+      ENNReal.ofReal ((C : ℝ) * Real.exp (-((a - R) * t))) := by
+    intro t ht
+    have ht0 : 0 ≤ t := le_trans (le_max_right s₀ 0) ht
+    have htb : s₀ ≤ t := le_trans (le_max_left s₀ 0) ht
+    have h1 := (slab_chebyshev T ψ ht0 R).trans (hbound t htb)
+    calc (T.energyMomentum.diagonal ψ) {p | time p ≤ R}
+        = ENNReal.ofReal (Real.exp (t * R)) *
+            (ENNReal.ofReal (Real.exp (-(t * R))) *
+              (T.energyMomentum.diagonal ψ) {p | time p ≤ R}) := by
+          rw [← mul_assoc, hprod t, one_mul]
+      _ ≤ ENNReal.ofReal (Real.exp (t * R)) *
+            ENNReal.ofReal ((C : ℝ) * Real.exp (-a * t)) :=
+          mul_le_mul_right h1 (ENNReal.ofReal (Real.exp (t * R)))
+      _ = ENNReal.ofReal ((C : ℝ) * Real.exp (-((a - R) * t))) := hgoal t
+  have hgeo : Filter.Tendsto (fun n : ℕ => (Real.exp (-(a - R : ℝ))) ^ n) Filter.atTop
+      (𝓝 (0 : ℝ)) :=
+    tendsto_pow_atTop_nhds_zero_of_lt_one (Real.exp_nonneg _)
+      (Real.exp_lt_one_iff.mpr (by linarith : (-(a - R : ℝ)) < 0))
+  have hshift : Filter.Tendsto
+      (fun n : ℕ => Real.exp (-((a - R) * (max s₀ 0 + (n : ℝ))))) Filter.atTop (𝓝 (0 : ℝ)) := by
+    have hid : ∀ n : ℕ, Real.exp (-((a - R) * (max s₀ 0 + (n : ℝ)))) =
+        (Real.exp (-((a - R) * max s₀ 0)) : ℝ) * (Real.exp (-(a - R : ℝ))) ^ n := by
+      intro n
+      rw [show -((a - R) * (max s₀ 0 + (n : ℝ)))
+          = -((a - R) * max s₀ 0) + (n : ℝ) * (-(a - R)) by ring,
+        Real.exp_add, Real.exp_nat_mul]
+    have htwo : Filter.Tendsto
+        (fun n : ℕ => (Real.exp (-((a - R) * max s₀ 0)) : ℝ) * (Real.exp (-(a - R : ℝ))) ^ n)
+        Filter.atTop (𝓝 ((Real.exp (-((a - R) * max s₀ 0)) : ℝ) * 0)) :=
+      Filter.Tendsto.const_mul (Real.exp (-((a - R) * max s₀ 0))) hgeo
+    rw [mul_zero] at htwo
+    exact Filter.Tendsto.congr' (Filter.Eventually.of_forall fun n => (hid n).symm) htwo
+  have hg : Filter.Tendsto
+      (fun n : ℕ => (C : ℝ) * Real.exp (-((a - R) * (max s₀ 0 + (n : ℝ))))) Filter.atTop
+      (𝓝 (0 : ℝ)) :=
+    by simpa using Filter.Tendsto.const_mul (C : ℝ) hshift
+  have hfine : Filter.Tendsto
+      (fun n : ℕ => ENNReal.ofReal
+        ((C : ℝ) * Real.exp (-((a - R) * (max s₀ 0 + (n : ℕ)))))) Filter.atTop
+      (𝓝 (ENNReal.ofReal 0)) :=
+    ENNReal.tendsto_ofReal hg
+  have hseq : ∀ n : ℕ, (T.energyMomentum.diagonal ψ) {p | time p ≤ R} ≤
+      ENNReal.ofReal ((C : ℝ) * Real.exp (-((a - R) * (max s₀ 0 + (n : ℕ))))) :=
+    fun n => hkey (max s₀ 0 + (n : ℕ)) (le_add_of_nonneg_right (by positivity))
+  exact le_antisymm (by
+    have hb2 := ge_of_tendsto hfine (Filter.Eventually.of_forall hseq)
+    simpa using hb2) zero_le
+
 /-- Positive rates force nullity of every time slab below them. -/
 theorem slab_null_of_rate (T : WightmanTheory H Labels) (hW0 : T.W0) (ψ : H.carrier)
     {m R : ℝ} (hm : m ≤ LaplaceRate T ψ) (hR : R < m) :
     (T.energyMomentum.diagonal ψ) {p | time p ≤ R} = 0 := by
   by_cases hnn : 0 ≤ R
   · obtain ⟨a, hmem, hRa⟩ := exists_lt_of_rate T hW0 ψ hR hm
-    have hb : RateBound T ψ a := hmem
-    obtain ⟨-, ⟨C, s₀, hbound⟩⟩ := hb
-    have hapos : 0 < a - R := by linarith
-    have hprod : ∀ t : ℝ,
-        ENNReal.ofReal (Real.exp (t * R)) * ENNReal.ofReal (Real.exp (-(t * R))) = 1 := by
-      intro t
-      have hsum : t * R + -(t * R) = 0 := by ring
-      have hex : Real.exp (t * R) * Real.exp (-(t * R)) = 1 := by
-        rw [← Real.exp_add, hsum, Real.exp_zero]
-      rw [← ENNReal.ofReal_mul (Real.exp_nonneg _), hex, ENNReal.ofReal_one]
-    have hgoal' : ∀ t : ℝ, Real.exp (t * R) * ((C : ℝ) * Real.exp (-a * t)) =
-        (C : ℝ) * Real.exp (-((a - R) * t)) := by
-      intro t
-      have hlift : -((a - R) * t) = t * R + -a * t := by ring
-      rw [hlift, Real.exp_add]
-      ring
-    have hgoal : ∀ t : ℝ, ENNReal.ofReal (Real.exp (t * R)) *
-        ENNReal.ofReal ((C : ℝ) * Real.exp (-a * t)) =
-        ENNReal.ofReal ((C : ℝ) * Real.exp (-((a - R) * t))) := by
-      intro t
-      rw [← ENNReal.ofReal_mul (Real.exp_nonneg _)]
-      exact congrArg ENNReal.ofReal (hgoal' t)
-    have hkey : ∀ t : ℝ, max s₀ 0 ≤ t → (T.energyMomentum.diagonal ψ) {p | time p ≤ R} ≤
-        ENNReal.ofReal ((C : ℝ) * Real.exp (-((a - R) * t))) := by
-      intro t ht
-      have ht0 : 0 ≤ t := le_trans (le_max_right s₀ 0) ht
-      have htb : s₀ ≤ t := le_trans (le_max_left s₀ 0) ht
-      have h1 := (slab_chebyshev T ψ ht0 R).trans (hbound t htb)
-      calc (T.energyMomentum.diagonal ψ) {p | time p ≤ R}
-          = ENNReal.ofReal (Real.exp (t * R)) *
-              (ENNReal.ofReal (Real.exp (-(t * R))) *
-                (T.energyMomentum.diagonal ψ) {p | time p ≤ R}) := by
-            rw [← mul_assoc, hprod t, one_mul]
-        _ ≤ ENNReal.ofReal (Real.exp (t * R)) *
-              ENNReal.ofReal ((C : ℝ) * Real.exp (-a * t)) :=
-            mul_le_mul_right h1 (ENNReal.ofReal (Real.exp (t * R)))
-        _ = ENNReal.ofReal ((C : ℝ) * Real.exp (-((a - R) * t))) := hgoal t
-    have hgeo : Filter.Tendsto (fun n : ℕ => (Real.exp (-(a - R : ℝ))) ^ n) Filter.atTop
-        (𝓝 (0 : ℝ)) :=
-      tendsto_pow_atTop_nhds_zero_of_lt_one (Real.exp_nonneg _)
-        (Real.exp_lt_one_iff.mpr (by linarith : (-(a - R : ℝ)) < 0))
-    have hshift : Filter.Tendsto
-        (fun n : ℕ => Real.exp (-((a - R) * (max s₀ 0 + (n : ℝ))))) Filter.atTop (𝓝 (0 : ℝ)) := by
-      have hid : ∀ n : ℕ, Real.exp (-((a - R) * (max s₀ 0 + (n : ℝ)))) =
-          (Real.exp (-((a - R) * max s₀ 0)) : ℝ) * (Real.exp (-(a - R : ℝ))) ^ n := by
-        intro n
-        rw [show -((a - R) * (max s₀ 0 + (n : ℝ)))
-            = -((a - R) * max s₀ 0) + (n : ℝ) * (-(a - R)) by ring,
-          Real.exp_add, Real.exp_nat_mul]
-      have htwo : Filter.Tendsto
-          (fun n : ℕ => (Real.exp (-((a - R) * max s₀ 0)) : ℝ) * (Real.exp (-(a - R : ℝ))) ^ n)
-          Filter.atTop (𝓝 ((Real.exp (-((a - R) * max s₀ 0)) : ℝ) * 0)) :=
-        Filter.Tendsto.const_mul (Real.exp (-((a - R) * max s₀ 0))) hgeo
-      rw [mul_zero] at htwo
-      exact Filter.Tendsto.congr' (Filter.Eventually.of_forall fun n => (hid n).symm) htwo
-    have hg : Filter.Tendsto
-        (fun n : ℕ => (C : ℝ) * Real.exp (-((a - R) * (max s₀ 0 + (n : ℝ))))) Filter.atTop
-        (𝓝 (0 : ℝ)) :=
-      by simpa using Filter.Tendsto.const_mul (C : ℝ) hshift
-    have hfine : Filter.Tendsto
-        (fun n : ℕ => ENNReal.ofReal
-          ((C : ℝ) * Real.exp (-((a - R) * (max s₀ 0 + (n : ℕ)))))) Filter.atTop
-        (𝓝 (ENNReal.ofReal 0)) :=
-      ENNReal.tendsto_ofReal hg
-    have hseq : ∀ n : ℕ, (T.energyMomentum.diagonal ψ) {p | time p ≤ R} ≤
-        ENNReal.ofReal ((C : ℝ) * Real.exp (-((a - R) * (max s₀ 0 + (n : ℕ))))) :=
-      fun n => hkey (max s₀ 0 + (n : ℕ)) (le_add_of_nonneg_right (by positivity))
-    exact le_antisymm (by
-      have hb2 := ge_of_tendsto hfine (Filter.Eventually.of_forall hseq)
-      simpa using hb2) zero_le
+    exact rateBound_slab_null T ψ hmem hRa
   · -- For `R < 0` the slab lies outside the forward cone, hence is null.
     have hsub : {p | time p ≤ R} ⊆ (Set.compl forwardCone) := by
       intro p hp
@@ -723,6 +744,163 @@ theorem shellNull_of_absolutelyContinuous (T : WightmanTheory H Labels) (m : ℝ
     (hν : ν (shellRegion m) = 0) :
     (T.energyMomentum.diagonal ψ) (shellRegion m) = 0 :=
   hac _ hν
+
+/-! ## The evidence audit VI (third pass): V3 rate positivity is conditional on V1 -/
+
+/-- Measurability of the strict time half-space (twin of
+`measurableSet_time_le`). -/
+theorem measurableSet_time_lt (t₀ : ℝ) : MeasurableSet {p : Spacetime | time p < t₀} := by
+  have h : {p : Spacetime | time p < t₀} = {p : Spacetime | t₀ ≤ time p}ᶜ := by
+    ext p
+    simp only [Set.mem_compl_iff, Set.mem_setOf_eq, not_le]
+  rw [h]
+  exact (isClosed_le continuous_const time_cont).measurableSet.compl
+
+/-- **The proved content of the third pass (V3 conditional on slab nullity).**
+If the spectral weight of a state vanishes on the slab `{time < t₀}`, then the
+rate machinery *accepts* `t₀`: `RateBound T ψ t₀` holds, with constant the
+total spectral mass and threshold `0`. This is the exact converse half that
+`rate_le_of_lowTime_mass` lacked: together the two say the rate method is
+exact not only from above but from below, once slab nullity is granted. -/
+theorem rateBound_of_lowTimeNull (T : WightmanTheory H Labels)
+    (ψ : H.carrier) {t₀ : ℝ} (ht₀ : 0 ≤ t₀)
+    (hnull : (T.energyMomentum.diagonal ψ) {p | time p < t₀} = 0) :
+    RateBound T ψ t₀ := by
+  set μ : Measure Spacetime := T.energyMomentum.diagonal ψ with hμdef
+  set S : Set Spacetime := {p | t₀ ≤ time p} with hSdef
+  have hSmeas : MeasurableSet S := isClosed_le continuous_const time_cont |>.measurableSet
+  have hcomp : Sᶜ = {p | time p < t₀} := by
+    ext p
+    simp only [hSdef, Set.mem_compl_iff, Set.mem_setOf_eq, not_le]
+  have hzero : ∀ s : ℝ, ∫⁻ p in Sᶜ, ENNReal.ofReal (Real.exp (-(s * time p))) ∂μ = 0 :=
+    fun s => by rw [hcomp, Measure.restrict_zero_set hnull, lintegral_zero_measure]
+  have hbound : ∀ s : ℝ, 0 ≤ s →
+      ∫⁻ p in S, ENNReal.ofReal (Real.exp (-(s * time p))) ∂μ ≤
+        ENNReal.ofReal (Real.exp (-(s * t₀))) * μ Set.univ := by
+    intro s hs
+    calc ∫⁻ p in S, ENNReal.ofReal (Real.exp (-(s * time p))) ∂μ
+        ≤ ∫⁻ p in S, ENNReal.ofReal (Real.exp (-(s * t₀))) ∂μ :=
+          setLIntegral_mono' hSmeas (fun p hp => by
+            refine ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr ?_)
+            have hp' : t₀ ≤ time p := by
+              simp only [hSdef, Set.mem_setOf_eq] at hp
+              exact hp
+            exact neg_le_neg (mul_le_mul_of_nonneg_left hp' hs))
+      _ = ENNReal.ofReal (Real.exp (-(s * t₀))) * μ S :=
+          setLIntegral_const S _
+      _ ≤ ENNReal.ofReal (Real.exp (-(s * t₀))) * μ Set.univ :=
+          mul_le_mul_right (measure_mono (Set.subset_univ S)) _
+  have hne : μ Set.univ ≠ ⊤ := measure_ne_top μ Set.univ
+  refine ⟨ht₀, ⟨⟨ENNReal.toReal (μ Set.univ), ENNReal.toReal_nonneg⟩, 0, fun s hs => ?_⟩⟩
+  calc dampedMass T ψ s = ∫⁻ p, ENNReal.ofReal (Real.exp (-(s * time p))) ∂μ := rfl
+    _ = ∫⁻ p in S, ENNReal.ofReal (Real.exp (-(s * time p))) ∂μ +
+          ∫⁻ p in Sᶜ, ENNReal.ofReal (Real.exp (-(s * time p))) ∂μ :=
+          (lintegral_add_compl (fun p => ENNReal.ofReal (Real.exp (-(s * time p))))
+            hSmeas).symm
+    _ = ∫⁻ p in S, ENNReal.ofReal (Real.exp (-(s * time p))) ∂μ := by
+          rw [hzero s, add_zero]
+    _ ≤ ENNReal.ofReal (Real.exp (-(s * t₀))) * μ Set.univ := hbound s hs
+    _ = ENNReal.ofReal ((ENNReal.toReal (μ Set.univ) : ℝ) * Real.exp ((-t₀) * s)) := by
+          have hcomm : Real.exp (-(s * t₀)) = Real.exp ((-t₀) * s) := by
+            rw [neg_mul, mul_comm]
+          rw [hcomm, mul_comm (ENNReal.ofReal (Real.exp ((-t₀) * s))) (μ Set.univ)]
+          conv_lhs => rw [← ENNReal.ofReal_toReal hne]
+          rw [← ENNReal.ofReal_mul ENNReal.toReal_nonneg]
+
+/-- **The zero-mass edge case, isolated.** If a state has nonzero total
+spectral mass, some strict time slab charges it (continuity from below over
+the cover `{time < n}`); this is the only input under which the rate set is
+bounded above. For a state with *zero* total mass the rate set is all of `ℝ`
+every bound holds vacuously — and `sSup` degenerates, so the lower bound on
+the rate must exclude this case explicitly. -/
+theorem exists_lowTime_of_nonzero (T : WightmanTheory H Labels) (ψ : H.carrier)
+    (hmeas : (T.energyMomentum.diagonal ψ) Set.univ ≠ 0) :
+    ∃ m₁ : ℝ, (T.energyMomentum.diagonal ψ) {p | time p < m₁} ≠ 0 := by
+  by_contra h
+  refine hmeas ?_
+  have hcover : (⋃ n : ℕ, {p : Spacetime | time p < (n : ℝ)}) = Set.univ :=
+    Set.eq_univ_of_forall fun p => by
+      obtain ⟨n, hn⟩ := exists_nat_gt (time p)
+      exact Set.mem_iUnion.mpr ⟨n, hn⟩
+  rw [← hcover]
+  exact measure_iUnion_null (fun n => not_not.mp fun hne => h ⟨(n : ℝ), hne⟩)
+
+/-- The rate set is bounded above whenever the total spectral mass is nonzero;
+any slab of positive mass below `m₁` caps every admissible rate at `m₁`
+(via `rateBound_slab_null`). -/
+theorem rateSet_bddAbove (T : WightmanTheory H Labels) (ψ : H.carrier)
+    (hmeas : (T.energyMomentum.diagonal ψ) Set.univ ≠ 0) :
+    BddAbove {m : ℝ | RateBound T ψ m} := by
+  obtain ⟨m₁, hm₁⟩ := exists_lowTime_of_nonzero T ψ hmeas
+  refine ⟨m₁, fun a ha => ?_⟩
+  by_contra hgt
+  have hcap := rateBound_slab_null T ψ ha (lt_of_not_ge hgt)
+  have hsub : {p | time p < m₁} ⊆ {p | time p ≤ m₁} := by
+    intro p hp
+    simp only [Set.mem_setOf_eq] at hp ⊢
+    exact le_of_lt hp
+  exact hm₁ (le_antisymm ((measure_mono hsub).trans hcap.le) zero_le)
+
+/-- **The rate lower bound (converse half of exactness).** Under slab nullity
+at `t₀` and nonzero total mass, `t₀` is admissible for the rate machinery and
+the rate set is bounded, so the gap scale cannot exceed the Laplace rate. -/
+theorem laplaceRate_ge_of_lowTimeNull (T : WightmanTheory H Labels)
+    (ψ : H.carrier) {t₀ : ℝ} (ht₀ : 0 ≤ t₀)
+    (hnull : (T.energyMomentum.diagonal ψ) {p | time p < t₀} = 0)
+    (hmeas : (T.energyMomentum.diagonal ψ) Set.univ ≠ 0) :
+    t₀ ≤ LaplaceRate T ψ :=
+  le_csSup (rateSet_bddAbove T ψ hmeas)
+    (Set.mem_setOf.mpr (rateBound_of_lowTimeNull T ψ ht₀ hnull))
+
+/-- **The V1 ⇒ V3 reduction — third-pass headline.** Under the mass gap and
+the vacuum-atom datum (ledger V1), the Laplace rate machinery accepts the gap
+scale: ledger item V3 (rate positivity) is *not an independent gap*. The open
+work on V3 collapses onto the open work on V1 — one datum, not two. -/
+theorem rateBound_of_vacuumAtom (T : WightmanTheory H Labels) (hW0 : T.W0)
+    {m : ℝ} (hgap : MassGap T m) (hvac : VacuumAtom T) (ψ : H.carrier)
+    (horth : inner ℂ T.fields.vacuum.1 ψ = 0) : RateBound T ψ m := by
+  have hnull : (T.energyMomentum.diagonal ψ) {p | time p < m} = 0 := by
+    rw [gap_to_slab_atom T hW0 hgap.1 hgap ψ horth]
+    exact hvac ψ horth
+  exact rateBound_of_lowTimeNull T ψ hgap.1.le hnull
+
+/-- **The V1 ⇒ V3 reduction at the rate itself.** Under the gap, the vacuum
+atom, and nonzero total mass for the state, the gap scale is a lower bound on
+the Laplace rate — the exact converse of `slabNull_of_rate`. -/
+theorem laplaceRate_ge_of_vacuumAtom (T : WightmanTheory H Labels) (hW0 : T.W0)
+    {m : ℝ} (hgap : MassGap T m) (hvac : VacuumAtom T) (ψ : H.carrier)
+    (horth : inner ℂ T.fields.vacuum.1 ψ = 0)
+    (hmeas : (T.energyMomentum.diagonal ψ) Set.univ ≠ 0) :
+    m ≤ LaplaceRate T ψ :=
+  le_csSup (rateSet_bddAbove T ψ hmeas)
+    (Set.mem_setOf.mpr (rateBound_of_vacuumAtom T hW0 hgap hvac ψ horth))
+
+/-- **Exactness at the gap boundary.** Under the gap, the vacuum atom, and
+nonzero total mass, if spectral weight comes arbitrarily close to the gap
+from above, the Laplace rate *computes* the gap exactly. This is the strongest
+form of the rate method's exactness: the two open ledger items V1 and V3 are
+one item, and when V1 holds the rate is a gap detector, not merely a
+witness-bearer. -/
+theorem laplaceRate_eq_of_vacuumAtom (T : WightmanTheory H Labels) (hW0 : T.W0)
+    {m : ℝ} (hgap : MassGap T m) (hvac : VacuumAtom T) (ψ : H.carrier)
+    (horth : inner ℂ T.fields.vacuum.1 ψ = 0)
+    (hmeas : (T.energyMomentum.diagonal ψ) Set.univ ≠ 0)
+    (hclose : ∀ R : ℝ, m < R → (T.energyMomentum.diagonal ψ) {p | time p < R} ≠ 0) :
+    LaplaceRate T ψ = m := by
+  refine le_antisymm ?_ (laplaceRate_ge_of_vacuumAtom T hW0 hgap hvac ψ horth hmeas)
+  refine le_of_not_gt fun hgt => ?_
+  have hmid : m < (m + LaplaceRate T ψ) / 2 := by linarith
+  have hsub' : (T.energyMomentum.diagonal ψ) {p | time p < (m + LaplaceRate T ψ) / 2} ≤
+      (T.energyMomentum.diagonal ψ) {p | time p ≤ (m + LaplaceRate T ψ) / 2} := by
+    refine measure_mono fun p hp => ?_
+    simp only [Set.mem_setOf_eq] at hp ⊢
+    exact le_of_lt hp
+  have hne2 : (T.energyMomentum.diagonal ψ)
+      {p | time p ≤ (m + LaplaceRate T ψ) / 2} ≠ 0 := by
+    intro h0
+    exact hclose _ hmid (le_antisymm (hsub'.trans h0.le) zero_le)
+  have hcap := rate_le_of_lowTime_mass T hW0 ψ hne2
+  linarith
 
 
 end YangMills

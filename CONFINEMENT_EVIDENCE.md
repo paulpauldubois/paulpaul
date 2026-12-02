@@ -327,3 +327,50 @@ is proved.  Conversely, the rule-out is final for the *public language as
 given*: no additional proof effort inside it can manufacture the missing
 data, because the missing data are about objects (gauge actions on states,
 one-point functions) the language does not describe.
+
+---
+
+## Appendix C — the third (combined) pass: cross-corpus audit and the tightened gap dependence
+
+Appendix added after the third pass, which covered the *combined*
+mass-gap + confinement corpora with the mandate to eliminate or refute the
+approaches. Its findings, from the confinement side:
+
+**C.1 No new proof cracks in the confinement corpus.** Every detector,
+datum, and equivalence of Parts V–VI survived re-examination unchanged:
+the massless-blind-spot correction (`FreeLabel0`/`ConfinedLabel0`,
+G2-cond-1), the condensate as a dual-space degree of freedom (G2-cond-5),
+the heavy-charging equivalence (`freeLabel_iff_heavyCharging`,
+`confined_of_heavyNull`, G2-cond-3), and the scale-closure results
+(G2-cond-4). The verdict — **RULE OUT as a public-language derivation** —
+stands on the audited predicate set. No Lean change was made to
+`ConfinementEvidence.lean` in this pass; it was recompiled as a baseline
+(exit 0, no output) to confirm.
+
+**C.2 The two ledgers share exactly one predicate — and it got stronger.**
+The gap condition is the *same* proposition in both ledgers:
+`Confinement.lean`'s `GapCondition` is the public-language `MassGap`
+(downward-closed in the scale by `gapCondition_mono` here and
+`massGap_mono` in `MassGapEvidence.lean`). The third pass proved the
+**V1 ⇒ V3 reduction** on the mass-gap ledger
+(`MassGapEvidence.lean` Audit VI, `rateBound_of_vacuumAtom`):
+uniform rate positivity at the gap scale — previously open ledger item V3 —
+follows from the vacuum-atom datum V1 plus the gap itself. Consequently the
+mass-gap ledger's open work collapses from three items to two (V1, V2), and
+*every* statement in this document of the form "under the gap, …" now rests
+on a strictly better-characterized hypothesis: the gap is proved modulo one
+datum (V1), not one axiom plus two independent data. Nothing in the
+confinement chain consumed V3 or V2 directly (the confinement argument uses
+only `GapCondition`'s low-region nullity, which is the proved half), so no
+confinement conclusion changes — but the dependency accounting is tighter.
+
+**C.3 What was checked and not formalized.** The confinement corpus's
+lattice/`TraceTest` layer (E6 of Part II) remains prose-only: the public
+API's `JointExistence` provides no object that would let a Lean statement
+connect Wilson-loop expectations to `FreeLabel`/`ConfinedLabel` detectors.
+This is the confinement-side analogue of mass-gap V3-as-extraction-target;
+the third pass confirmed there is no bridge object to formalize, only a
+datum to extract. Cross-references to `MassGapEvidence.lean` line numbers
+in Parts V–VI remain valid (the Audit VI additions are strictly appended;
+the refactor of `slab_null_of_rate` changed no statement and moved no
+Part V–VI citation target).
