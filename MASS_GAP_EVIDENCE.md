@@ -873,3 +873,162 @@ unbounded, and `sSup` degenerates. The fourth pass machine-checks this:
   `NegativeTime.lean`, `Unification.lean`, `ConfinementEvidence.lean`.
 * `CONFINEMENT_EVIDENCE.md` Appendix D appended; this Part appended;
   changed files re-hashed in `SOURCES.sha256`.
+
+## Part IX — the fifth (combined) pass: the rate as a two-sided cut, and the streamlining
+
+The fifth pass re-examined the whole corpus with one question: after the
+fourth pass's unconditional characterization, is the rate method's
+exactness *usable* — a biconditional that downstream arguments can invoke
+directly — and is every clause of the earlier registers still accurate
+under the new characterization? Both questions have substantive answers.
+New audit layer: **Audit VIII** in `MassGapEvidence.lean` (6 new
+declarations, module now 1238 lines); register entries G5-1 … G5-5.
+
+## §IX.1 The cut biconditional (G5-1) — exactness in usable form
+
+**`lowTime_null_iff_le_rate`**: for `0 ≤ m` and a state of nonzero total
+spectral mass,
+
+> `(diagonal ψ) {time < m} = 0  ⟺  m ≤ LaplaceRate T ψ`.
+
+The forward direction is the third pass's `laplaceRate_ge_of_lowTimeNull`;
+the reverse direction combines the fourth pass's identity
+(`laplaceRate_eq_nullSup`), the nullity of the supremum threshold
+(`nullSup_lowTime_null`), and the new downward closure
+`lowTime_null_downward`. The strict counterpart
+**`lowTime_pos_of_rate_lt`** is the contrapositive at the boundary: if
+`0 < m` and the rate is strictly below `m`, the slab below `m` *charges*.
+Together the two theorems make the rate the exact cut point of the
+nullity predicate — below it everything is null, above it something
+charges — which is the form a future V2-aided argument would actually
+consume.
+
+## §IX.2 The consolidation (G5-2): the rate machinery is pure measure theory
+
+**`rateSet_eq_nullSet`** proves the rate set *equals* the null-slab set:
+
+> `{m | RateBound T ψ m} = {m | 0 ≤ m ∧ (diagonal ψ) {time < m} = 0}`.
+
+The existential quantifier in the `RateBound` definition (`∃ C s₀, ∀ s ≥ s₀,
+dampedMass ≤ C·e⁻ᵐˢ`) — the part that made the rate look like an analytic
+object entangled with damping constants — is *exactly* the nullity
+predicate. Consequently `LaplaceRate` is a purely measure-theoretic
+quantity of the diagonal measure, and the fourth pass's headline identity
+is exhibited as a set-theoretic restatement. This is the streamlining the
+method needed: one predicate, two names, no gap between them.
+
+## §IX.3 The unconditional cap (G5-3) — and a correction to G4-4
+
+**`laplaceRate_le_of_pos_lowTime`**: any positive strict slab caps the
+rate (`(diagonal ψ) {time < a} ≠ 0 → LaplaceRate T ψ ≤ a`) with *no*
+hypothesis on total mass, gap, or atom. This sharpens — and corrects —
+the fourth-pass register entry G4-4, whose "what survives" clause said the
+weak finite bound follows *from shell charging*. It does not: the bound is
+a theorem of the rate machinery alone (positivity transfers to the closed
+slab; `rate_le_of_lowTime_mass` applies), and shell charging contributes
+nothing to it. The sharp link "rate = carrier mass threshold" remains
+V2-blocked exactly as documented — but the accounting is now precise:
+shell charging buys *no* rate information, not even the weak bound.
+Corrected in `CONFINEMENT_EVIDENCE.md` Appendix E.
+
+## §IX.4 The zero state's rate pinned (G5-4)
+
+**`laplaceRate_zeroState_eq_zero`**: `LaplaceRate T 0 = 0`. For the zero
+state every nonnegative threshold is admissible (`rateBound_zeroState`),
+so the rate set contains `Ici 0`, is unbounded above, and `sSup` takes the
+junk value `0` (`Real.sSup_of_not_bddAbove`). The proof required an honest
+case split — for an upper bound `b < −1` the violating threshold is `0`
+itself, not `b + 1` — which is itself a small finding: the rate set's
+unboundedness for the zero state is not merely "contains all large
+thresholds" but "is unbounded through admissible *nonnegative*
+thresholds". With this, the G3-2/G4-3 bookkeeping is complete: every rate
+lower bound correctly carries the nonzero-total-mass hypothesis, and the
+degenerate case's value is pinned rather than left as unexamined junk.
+
+## §IX.5 Fifth-pass register (G5-1 … G5-5)
+
+| # | Location | Gap (exact statement) | Type | Correction implemented |
+|---|---|---|---|---|
+| G5-1 | Exactness, all prior rounds | Exactness was an equality of *values* (`laplaceRate_eq_nullSup`); no usable biconditional existed for downstream arguments | missing usable form | **Proved** — `lowTime_null_iff_le_rate` (cut biconditional, `0 ≤ m`, nonzero mass) + `lowTime_pos_of_rate_lt` (strict side) |
+| G5-2 | `RateBound` definition vs. nullity predicate | The damping-constant quantifier in `RateBound` obscured that the rate machinery is purely measure-theoretic; the two descriptions were only known extensionally via the fourth-pass identity | consolidation gap | **Proved** — `rateSet_eq_nullSet`: the rate set *is* the null-slab set |
+| G5-3 | G4-4's "what survives" clause | The clause attributed the weak finite rate bound to shell charging; in fact the bound (`laplaceRate_le_of_pos_lowTime`) is unconditional and shell charging contributes nothing to it | misattribution | **Corrected** — theorem proved; Appendix D.2 of `CONFINEMENT_EVIDENCE.md` corrected in its Appendix E; the sharp link remains V2-blocked |
+| G5-4 | Zero-state rate value | The zero state's rate was known to degenerate, but its junk value was never pinned | bookkeeping gap | **Proved** — `laplaceRate_zeroState_eq_zero` (`LaplaceRate T 0 = 0`, via `Real.sSup_of_not_bddAbove`); proof required the honest `b < −1` case split |
+| G5-5 | Documentation layer | Register entries accumulated across five passes in four separate registers with no single index; repeated proof patterns (nullity transfer, cover construction) obscured the shared structure | streamlining | **Implemented** — cumulative register index below; `lowTime_null_downward` repairs the fourth-pass withdrawal of `nullSet_downward` at the predicate level; `ConfinementEvidence.lean` gains the time-half-space conversion (`massShell_time_ge`, `charging_time_ge`, `free_label_time_ge`) |
+
+## §IX.6 Cumulative register index (35 entries, five passes)
+
+All register entries across the five passes, with one-line status. Full
+statements: G1–G10 in Part V; G-cond-1…6 and G2-cond-1…7 in
+`CONFINEMENT_EVIDENCE.md` Parts V–VI; G3-1…4 in Part VII; G4-1…4 in Part
+VIII; G5-1…5 in Part IX.
+
+| Entry | One-line status |
+|---|---|
+| G1 | `LowRegion` measurability — **proved** (`lattice_set`) |
+| G2 | Uniform rate ⟹ wedge nullity needs Lorentz intertwining — **characterized, not closable** (missing datum) |
+| G3 | Shell nullity had no formal sufficient condition — **formalized** (`shellNull_of_absolutelyContinuous`; API supplies no such measure) |
+| G4 | Shell-region measurability — **proved** (`measurableSet_shellRegion`) |
+| G5 | Time-dilation docstring overclaim — **corrected** (hedge in place) |
+| G6 | Chebyshev core refactor — **done, no statement changed** (`rateBound_slab_null`) |
+| G7 | `FreeLabel` quantifier only over 0 < m — **superseded by G2-cond-1** (`FreeLabel0`) |
+| G8 | `excitation` centeredness unstated — **characterized** (datum L3 / `VacuumCentered`) |
+| G9 | Wedge–slab duality incomplete from above — **completed** (`wedgeNull_iff_strictAndShellNull`) |
+| G10 | V1 absent from public API — **characterized, not closable** (`slabNull_iff_vacuumAtom`) |
+| G3-1 | V3 independent of V1 — **refuted** (V1 ⇒ V3 reduction, `rateBound_of_vacuumAtom`) |
+| G3-2 | Zero-mass edge case — **isolated** (`exists_lowTime_of_nonzero`, `rateSet_bddAbove`); value pinned in G5-4 |
+| G3-3 | Exactness from above only — **completed to two-way** |
+| G3-4 | Chebyshev–Laplace core duplication — **refactored** (`rateBound_slab_null` reuse) |
+| G4-1 | Rate lacked intrinsic characterization — **proved** (`laplaceRate_eq_nullSup`, unconditional) |
+| G4-2 | Rate sign unpinned — **proved** (`laplaceRate_nonneg`) |
+| G4-3 | Zero-state edge case prose-only — **formalized** (`diagonal_zeroState`, `rateBound_zeroState`) |
+| G4-4 | Sharp confinement–rate link — **characterized, not closable** (V2-blocked); weak-bound clause corrected in G5-3 |
+| G5-1 | Exactness not usable as biconditional — **proved** (`lowTime_null_iff_le_rate`, `lowTime_pos_of_rate_lt`) |
+| G5-2 | Rate machinery not consolidated as measure theory — **proved** (`rateSet_eq_nullSet`) |
+| G5-3 | G4-4 weak-bound misattribution — **corrected** (`laplaceRate_le_of_pos_lowTime`, unconditional) |
+| G5-4 | Zero-state rate junk value unpinned — **proved** (`laplaceRate_zeroState_eq_zero`) |
+| G5-5 | Register/documentation fragmentation — **streamlined** (this index; predicate-level downward closure; confinement time-half-space conversion) |
+| G-cond-1 | `MassGap` ≡ `GapCondition` — **verified identical** (shared predicate) |
+| G-cond-2 | Interface ⟹ free carriers conditional chain — **audited, stands** (interface datum missing) |
+| G-cond-3 | Gauge-fixed ⟹ colored — **audited, stands** |
+| G-cond-4 | Colored ⟹ confined — **audited, stands** |
+| G-cond-5 | Lattice/TraceTest layer — **prose-only** (no bridge object in API) |
+| G-cond-6 | Confinement docstring overclaims — **none found** |
+| G2-cond-1 | Massless blind spot in `FreeLabel` — **corrected** (`FreeLabel0`/`ConfinedLabel0`) |
+| G2-cond-2 | Three exclusion statements — **unified** (`free_mass_le_excluded`) |
+| G2-cond-3 | Confinement reduced to heavy-charging equivalence — **proved** (`freeLabel_iff_heavyCharging`, `confined_of_heavyNull`) |
+| G2-cond-4 | Scale closure — **proved** (`vacuumCentered_smul_iff`, `confinedLabel_smul_iff`) |
+| G2-cond-5 | Condensate is a dual-space degree of freedom — **characterized** |
+| G2-cond-6 | "Proved irreducible" overclaim on L3 — **corrected** |
+| G2-cond-7 | Free label = gauge singlet with heavy shells — **proved** (`free_label_singlet_and_heavy`) |
+
+## §IX.7 Verification of the fifth pass
+
+* `MassGapEvidence.lean` — extended from 1107 to 1238 lines (Audit VIII:
+  6 new declarations) and recompiled: `lake env lean
+  MassGapEvidence.lean` — **exit 0, no output** (Lean v4.32.0, Mathlib
+  snapshot `81a5d257c8e410db227a6665ed08f64fea08e997`): **0 errors,
+  0 warnings, 0 sorries**.
+* `ConfinementEvidence.lean` — extended from 739 to 788 lines (Audit C3:
+  3 new declarations: `massShell_time_ge`, `charging_time_ge`,
+  `free_label_time_ge`) and recompiled: **exit 0, no output**.
+* Axiom audit (round 5) — all nine new declarations:
+
+  ```text
+  'YangMills.lowTime_null_downward'         depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.rateSet_eq_nullSet'            depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.lowTime_null_iff_le_rate'      depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.lowTime_pos_of_rate_lt'        depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.laplaceRate_le_of_pos_lowTime' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.laplaceRate_zeroState_eq_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.massShell_time_ge'             depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.charging_time_ge'              depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.free_label_time_ge'            depends on axioms: [propext, Classical.choice, Quot.sound]
+  ```
+
+  Both modules still declare **no `axiom`** and contain **no `sorry`**; no
+  pre-existing theorem statement was changed in this pass.
+* Baseline regression — all five sibling modules recompiled, each exit 0,
+  no output: `MassGap.lean`, `Confinement.lean`, `TimeDilation.lean`,
+  `NegativeTime.lean`, `Unification.lean`.
+* `CONFINEMENT_EVIDENCE.md` Appendix E appended; this Part appended;
+  changed files re-hashed in `SOURCES.sha256`.

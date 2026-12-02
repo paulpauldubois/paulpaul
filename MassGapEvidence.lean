@@ -62,6 +62,19 @@ New results (none of them in `MassGap.lean`):
   `rateBound_zeroState` (the zero state's diagonal measure vanishes
   identically and admits every rate bound — the hypothesis `(diagonal ψ)
   univ ≠ 0` in Audit VI is necessary, machine-checked).
+* Audit VIII (fifth pass) — **the rate as a two-sided cut, and the
+  consolidation**: `rateSet_eq_nullSet` proves the rate set *equals* the
+  null-slab set (the existential quantifier in `RateBound` is exactly the
+  nullity predicate — the rate machinery is a pure measure-theoretic
+  object); **`lowTime_null_iff_le_rate`** upgrades exactness to a usable
+  biconditional (`0 ≤ m`: slab below `m` null ⟺ `m ≤` rate) with strict
+  counterpart `lowTime_pos_of_rate_lt` (above the rate, something charges);
+  `lowTime_null_downward` (predicate-level downward closure);
+  `laplaceRate_le_of_pos_lowTime` (any positive slab caps the rate,
+  unconditionally — the precise content of register G4-4's "weak finite
+  bound" clause, which shell charging contributes nothing to); and
+  `laplaceRate_zeroState_eq_zero` (the zero state's rate is the junk value
+  `0`, completing the G3-2/G4-3 bookkeeping).
 
 No `sorry` and no `axiom`; nothing is assumed beyond the public language.
 -/
@@ -1101,6 +1114,124 @@ theorem rateBound_zeroState (T : WightmanTheory H Labels) {m : ℝ} (hm : 0 ≤ 
   refine ⟨hm, ⟨⟨0, le_refl 0⟩, 0, fun s hs => ?_⟩⟩
   rw [hd s]
   exact zero_le
+
+/-! ## The evidence audit VIII (fifth pass): the rate as a two-sided cut -/
+
+/-- **Downward closure of slab nullity**, at the predicate level. If the
+strict slab below `b` is null, so is the strict slab below every `m ≤ b`.
+This is the corrected form of the draft lemma `nullSet_downward` withdrawn
+in the fourth pass: as a statement about the *predicate* it is unconditionally
+true — the fourth-pass failure was an artifact of the `0 ≤ m` constraint in
+the rate-set formulation, which is absent here. -/
+theorem lowTime_null_downward (T : WightmanTheory H Labels) (ψ : H.carrier)
+    {b m : ℝ} (hb : (T.energyMomentum.diagonal ψ) {p | time p < b} = 0)
+    (hmb : m ≤ b) : (T.energyMomentum.diagonal ψ) {p | time p < m} = 0 :=
+  le_antisymm ((measure_mono fun p hp => by
+    simp only [Set.mem_setOf_eq] at hp ⊢
+    exact lt_of_lt_of_le hp hmb).trans (le_of_eq hb)) zero_le
+
+/-- **Consolidation: the rate set *is* the null-slab set.** The existential
+quantifier in `RateBound` (`∃ C s₀, ∀ s ≥ s₀, dampedMass ≤ C·e⁻ᵐˢ`) is
+exactly the nullity predicate: a threshold is admissible for the rate
+machinery iff it is nonnegative and the strict slab below it is null. This
+collapses the definition of `LaplaceRate` to a purely measure-theoretic
+object and exhibits `laplaceRate_eq_nullSup` (Audit VII) as a
+set-theoretic restatement. -/
+theorem rateSet_eq_nullSet (T : WightmanTheory H Labels) (ψ : H.carrier) :
+    {m : ℝ | RateBound T ψ m} =
+      {m : ℝ | 0 ≤ m ∧ (T.energyMomentum.diagonal ψ) {p | time p < m} = 0} := by
+  ext m
+  simp only [Set.mem_setOf_eq]
+  constructor
+  · intro hb
+    exact ⟨hb.1, lowTime_null_of_mem_rateSet T ψ hb⟩
+  · intro h
+    exact rateBound_of_lowTimeNull T ψ h.1 h.2
+
+/-- **The cut biconditional — exactness in usable form (fifth-pass
+headline).** For `0 ≤ m` and a state of nonzero total spectral mass, the
+strict slab below `m` is null **iff** `m ≤` the Laplace rate. The forward
+direction is `laplaceRate_ge_of_lowTimeNull` (Audit VI); the reverse
+direction combines `laplaceRate_eq_nullSup` (the rate is the null-slab
+supremum), `nullSup_lowTime_null` (the supremum is itself a null
+threshold), and `lowTime_null_downward`. Together with the strict
+counterpart `lowTime_pos_of_rate_lt` the rate is the exact cut point of
+the nullity predicate: below it everything is null, above it something
+charges. -/
+theorem lowTime_null_iff_le_rate (T : WightmanTheory H Labels) (hW0 : T.W0)
+    (ψ : H.carrier) (hmeas : (T.energyMomentum.diagonal ψ) Set.univ ≠ 0)
+    {m : ℝ} (hm : 0 ≤ m) :
+    ((T.energyMomentum.diagonal ψ) {p | time p < m} = 0 ↔ m ≤ LaplaceRate T ψ) := by
+  constructor
+  · intro hnull
+    exact laplaceRate_ge_of_lowTimeNull T ψ hm hnull hmeas
+  · intro hle
+    rcases le_iff_eq_or_lt.mp hm with h0 | h0
+    · rw [← h0]
+      exact lowTime0_null T hW0 ψ
+    · have hnull := nullSup_lowTime_null T hW0 ψ hmeas
+      rw [← laplaceRate_eq_nullSup T hW0 ψ hmeas] at hnull
+      exact lowTime_null_downward T ψ hnull hle
+
+/-- **The strict side of the cut.** Above the rate, something charges: if
+`0 < m` and the rate is strictly below `m`, the slab below `m` carries
+spectral mass. No hypothesis on the gap or the atom; nonzero total mass is
+needed only to exclude the zero state, whose rate degenerates to the junk
+value `0` (`laplaceRate_zeroState_eq_zero`). -/
+theorem lowTime_pos_of_rate_lt (T : WightmanTheory H Labels) (hW0 : T.W0)
+    (ψ : H.carrier) (hmeas : (T.energyMomentum.diagonal ψ) Set.univ ≠ 0)
+    {m : ℝ} (hR : LaplaceRate T ψ < m) (h0 : 0 < m) :
+    (T.energyMomentum.diagonal ψ) {p | time p < m} ≠ 0 := by
+  intro hnull
+  have hle : m ≤ LaplaceRate T ψ := by
+    rw [laplaceRate_eq_nullSup T hW0 ψ hmeas]
+    exact le_csSup (nullSet_bddAbove T ψ hmeas)
+      (Set.mem_setOf.mpr ⟨le_of_lt h0, hnull⟩)
+  exact absurd hle (not_le.mpr hR)
+
+/-- **Any positive slab caps the rate — unconditionally.** If the strict
+slab below `a` carries spectral mass, the rate is at most `a`, with no
+hypothesis on the total mass, the gap, or the atom: positivity transfers to
+the closed slab and `rate_le_of_lowTime_mass` applies. This is the precise
+content of register G4-4's "weak finite bound" clause: the bound is a
+theorem of the rate machinery itself, and shell charging contributes
+nothing to it (see `CONFINEMENT_EVIDENCE.md` Appendix E, correction to
+Appendix D.2). -/
+theorem laplaceRate_le_of_pos_lowTime (T : WightmanTheory H Labels) (hW0 : T.W0)
+    (ψ : H.carrier) {a : ℝ}
+    (hpos : (T.energyMomentum.diagonal ψ) {p | time p < a} ≠ 0) :
+    LaplaceRate T ψ ≤ a := by
+  have hle : (T.energyMomentum.diagonal ψ) {p | time p ≤ a} ≠ 0 := fun h0 =>
+    hpos (le_antisymm ((measure_mono fun p hp => by
+      simp only [Set.mem_setOf_eq] at hp ⊢
+      exact le_of_lt hp).trans h0.le) zero_le)
+  exact rate_le_of_lowTime_mass T hW0 ψ hle
+
+/-- **The zero state's rate is the junk value.** For `ψ = 0` every
+nonnegative threshold is admissible (`rateBound_zeroState`), so the rate
+set contains `Ici 0`, is unbounded above, and `sSup` takes the junk value
+`0` (`Real.sSup_of_not_bddAbove`). The rate is thus not a quantity for the
+zero state at all — completing the G3-2/G4-3 bookkeeping: every rate lower
+bound correctly carries the nonzero-total-mass hypothesis, and the zero
+state's rate is pinned to `0` rather than left as unexamined junk. -/
+theorem laplaceRate_zeroState_eq_zero (T : WightmanTheory H Labels) :
+    LaplaceRate T 0 = 0 := by
+  have hunb : ¬ BddAbove {m : ℝ | RateBound T 0 m} := by
+    rintro ⟨b, hb⟩
+    simp only [upperBounds, Set.mem_setOf_eq] at hb
+    by_cases hpos : 0 ≤ b + 1
+    · -- b ≥ -1: the threshold b + 1 is admissible and exceeds b
+      have hmem : (b + 1 : ℝ) ∈ {m : ℝ | RateBound T 0 m} :=
+        Set.mem_setOf.mpr (rateBound_zeroState T hpos)
+      have hcontra : (b + 1 : ℝ) ≤ b := hb hmem
+      exact absurd hcontra (by linarith)
+    · -- b < -1: the threshold 0 already exceeds b
+      have hneg := hpos
+      have hmem0 : (0 : ℝ) ∈ {m : ℝ | RateBound T 0 m} :=
+        Set.mem_setOf.mpr (rateBound_zeroState T (le_refl 0))
+      have hgt : b < 0 := by linarith
+      exact absurd (hb hmem0) (not_le.mpr hgt)
+  exact Real.sSup_of_not_bddAbove hunb
 
 
 end YangMills

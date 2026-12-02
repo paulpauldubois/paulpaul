@@ -421,3 +421,41 @@ and on the rate machinery itself. The dependency accounting of
 Appendix C.2 therefore stands exactly as written: the open work on the
 combined ledger is V1 (spectral simplicity of zero) and V2 (shell
 regularity); the confinement verdict never depended on either.
+
+## Appendix E — the fifth (combined) pass: the time-half-space conversion, and a correction to Appendix D.2
+
+The fifth pass added the first Lean change to this module since the
+second pass: a small **Audit C3** (3 theorems) converting shell language
+into the time-half-space language that the mass-gap ledger's rate
+machinery consumes, plus one correction to this appendix's predecessor.
+
+**E.1 Shells live at and above their mass.** `massShell_time_ge`: on the
+forward cone, `minkowskiSquare p = μ²` reads `(time p)² − ‖spatial p‖² = μ²`,
+so `(time p)² = μ² + ‖spatial p‖² ≥ μ²`, and with cone support
+(`time p ≥ 0`) this gives `μ ≤ time p`. **`charging_time_ge`**: if an
+excitation charges the `μ`-shell, its diagonal measure charges the
+half-space `{time ≥ μ}`. **`free_label_time_ge`**: `FreeLabel` in
+half-space form. The traffic is strictly one-way — mass sitting strictly
+above `μ` also charges `{time ≥ μ}` — and that one-way-ness is precisely
+the G4-4 obstruction restated in rate language.
+
+**E.2 Correction to Appendix D.2.** D.2's closing clause said the weak
+statement "`rate ≤ R` for *some* finite `R`" survives from shell
+charging. The fifth pass proves the exact truth
+(`MassGapEvidence.lean` Audit VIII, `laplaceRate_le_of_pos_lowTime`): any
+positive strict time slab caps the rate, unconditionally — no shell
+charging, no gap, no atom, not even nonzero total mass is needed. Shell
+charging therefore contributes **nothing** to bounding the rate, weak or
+otherwise; what it would contribute under the shell-regularity datum V2
+is *sharpness* (the rate computing μ), not finiteness. The verdict of
+D.2 is unchanged — the sharp link is blocked, not broken — but the
+dependency accounting is now exact.
+
+**E.3 The confinement chain again unchanged.** As in Appendices C.1 and
+D.1: the detectors, datum, and equivalences stand; the verdict — **RULE
+OUT as a public-language derivation** — is untouched. The open work on
+the combined ledger remains V1 (spectral simplicity of zero) and V2
+(shell regularity); the confinement chain consumes neither. What the
+fifth pass adds is the *shape* statement: everything the rate method can
+express lives on time half-spaces, shells sit inside them, and the gap
+between the two shapes is exactly V2.

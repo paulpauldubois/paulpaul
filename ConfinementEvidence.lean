@@ -20,6 +20,15 @@ hypotheses, never silently.
 
 New results (none of them in `Confinement.lean`):
 
+* Fifth pass (Audit C3) — **shells live at and above their mass**:
+  `massShell_time_ge` (on the forward cone a `μ`-shell sits at times ≥ μ),
+  `charging_time_ge` (shell charging reaches the time half-space `{time ≥ μ}`
+  — one-way traffic), and `free_label_time_ge` (`FreeLabel` in the
+  time-half-space shape the mass-gap ledger's rate machinery consumes). The
+  converse fails — mass can sit strictly above the shell — which is precisely
+  why the sharp confinement–rate link is blocked by V2 (register G4-4,
+  Appendix D.2, corrected in Appendix E).
+
 * **The gap exclusion strengthened (audit C2).**  `free_mass_gt_of_massGap`
   replaces the strict hypothesis `μ < m` of
   `Confinement.free_label_mass_ge_of_massGap` by `μ ≤ m`: under the gap at
@@ -734,6 +743,55 @@ theorem free_label_singlet_and_heavy (T : WightmanTheory H Labels) (gauge : Gaug
         (T.energyMomentum.diagonal (excitation T ℓ f)) (massShell μ) ≠ 0 → m < μ := by
   refine ⟨freeLabel_gauge_trivial T gauge I hphys hfree g, fun μ hμ f hne => ?_⟩
   exact free_label_mass_gt_of_massGap T hmg hμ (hvc f) hne
+
+/-! ## The fifth pass: shells live at and above their mass — the time-half-space shape -/
+
+/-- **A positive-mass shell sits at times at least its mass.** On the
+forward cone, `minkowskiSquare p = m²` reads `(time p)² − ‖spatial p‖² = m²`,
+so `(time p)² = m² + ‖spatial p‖² ≥ m²`, and with `0 ≤ m ≤ time p` (cone
+support) this gives `m ≤ time p`. This converts shell charging into the
+time-half-space shape that the mass-gap ledger's rate machinery consumes
+(`MassGapEvidence.lean`, Audit VIII). -/
+theorem massShell_time_ge {m : ℝ} (hm : 0 ≤ m) :
+    massShell m ⊆ {p : Spacetime | m ≤ time p} := by
+  intro p hp
+  simp only [massShell, Set.mem_setOf_eq] at hp
+  obtain ⟨hcone, hsq, -⟩ := hp
+  simp only [Set.mem_setOf_eq]
+  have hcone' : 0 ≤ time p := le_trans (norm_nonneg (spatial p)) hcone
+  have hsq' : m ^ 2 ≤ time p ^ 2 := by
+    have hdef : minkowskiSquare p = time p ^ 2 - ‖spatial p‖ ^ 2 := rfl
+    rw [hdef] at hsq
+    nlinarith [hsq, sq_nonneg ‖spatial p‖]
+  exact (sq_le_sq₀ hm hcone').mp hsq'
+
+/-- **Shell charging reaches the time half-space.** If an excitation charges
+the `μ`-shell (`0 ≤ μ`), its diagonal measure charges the half-space
+`{time ≥ μ}`. The converse fails — mass can sit strictly above the shell —
+and this one-way traffic is exactly why the sharp confinement–rate link is
+blocked by the shell-regularity datum V2 (register G4-4;
+`CONFINEMENT_EVIDENCE.md` Appendix D.2, corrected in Appendix E). -/
+theorem charging_time_ge (T : WightmanTheory H Labels) (ℓ : Labels.carrier)
+    (f : TestFunction) {μ : ℝ} (hμ : 0 ≤ μ)
+    (hne : (T.energyMomentum.diagonal (excitation T ℓ f)) (massShell μ) ≠ 0) :
+    (T.energyMomentum.diagonal (excitation T ℓ f)) {p : Spacetime | μ ≤ time p} ≠ 0 := by
+  intro h0
+  refine hne (le_antisymm ((measure_mono (massShell_time_ge hμ)).trans h0.le) zero_le)
+
+/-- **`FreeLabel` in time-half-space language.** A free label's excitation
+charges a time half-space `{time ≥ μ}` with `0 < μ`. This is a *weakening*
+of `FreeLabel`, recorded because it is the exact shape the rate method
+consumes: the mass-gap ledger's `laplaceRate_le_of_pos_lowTime` and the cut
+biconditional `lowTime_null_iff_le_rate` live on these half-spaces. The
+half-space statement alone is strictly weaker than shell charging (mass
+strictly above `μ` also charges it), which is why the sharp link
+"rate = carrier mass" is not derivable without V2. -/
+theorem free_label_time_ge (T : WightmanTheory H Labels) {ℓ : Labels.carrier}
+    (hfree : FreeLabel T ℓ) :
+    ∃ μ : ℝ, 0 < μ ∧ ∃ f : TestFunction,
+      (T.energyMomentum.diagonal (excitation T ℓ f)) {p : Spacetime | μ ≤ time p} ≠ 0 := by
+  obtain ⟨μ, hμ, f, hne⟩ := hfree
+  exact ⟨μ, hμ, f, charging_time_ge T ℓ f hμ.le hne⟩
 
 end YangMills
 end
