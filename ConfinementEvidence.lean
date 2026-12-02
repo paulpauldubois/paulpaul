@@ -446,5 +446,294 @@ theorem not_freeLabel_smul_zero (T : WightmanTheory H Labels) (ℓ : Labels.carr
   rw [excitation_smul, zero_smul] at hne
   exact hne (diagonal_zero_measure T m)
 
+/-! ## Audit V (second pass): the massless blind spot, the condensate
+structure, and the reduction of confinement to heavy shells -/
+
+/-- **A definitional blind spot in the detector (G2-cond-1).**  `FreeLabel`
+quantifies only over `0 < m`: a label whose only free carriers are
+*massless* — charging the shell `massShell 0` of lightlike nonzero momenta
+— is classified `ConfinedLabel` by the definition alone.  The massless
+shell is part of the free spectrum (photon-like carriers), so the
+corrected detector `FreeLabel0` quantifies over `0 ≤ m`.  Without further
+hypotheses the two detectors genuinely differ; audit V.6 below shows they
+agree under the gap + one-point datum. -/
+def FreeLabel0 (T : WightmanTheory H Labels) (ℓ : Labels.carrier) : Prop :=
+  ∃ m : ℝ, 0 ≤ m ∧ ∃ f : TestFunction,
+    (T.energyMomentum.diagonal (excitation T ℓ f)) (massShell m) ≠ 0
+
+/-- Spectral confinement under the corrected, massless-inclusive detector. -/
+def ConfinedLabel0 (T : WightmanTheory H Labels) (ℓ : Labels.carrier) : Prop :=
+  ¬ FreeLabel0 T ℓ
+
+/-- Without further hypotheses the corrected detector is a genuine
+extension: `FreeLabel0` is `FreeLabel` *or* a purely massless charge — the
+latter invisible to the original definition. -/
+theorem freeLabel0_split (T : WightmanTheory H Labels) {ℓ : Labels.carrier}
+    (h : FreeLabel0 T ℓ) :
+    FreeLabel T ℓ ∨ ∃ f : TestFunction,
+      (T.energyMomentum.diagonal (excitation T ℓ f)) (massShell 0) ≠ 0 := by
+  rcases h with ⟨μ, hμ0, f, hne⟩
+  by_cases hzero : μ = 0
+  · subst hzero
+    exact Or.inr ⟨f, hne⟩
+  · exact Or.inl ⟨μ, lt_of_le_of_ne hμ0 (Ne.symm hzero), f, hne⟩
+
+/-- The `0 ≤ μ ≤ m` shell sits inside the low region — the general form of
+audit C2's inclusion, covering the boundary shell `μ = m` *and* the
+massless shell `μ = 0`. -/
+theorem massShell_sub_lowRegion {μ m : ℝ} (hm0 : 0 < m) (hμ0 : 0 ≤ μ) (hμle : μ ≤ m) :
+    massShell μ ⊆ LowRegion m := by
+  intro p hp
+  simp only [massShell, LowRegion, Set.mem_setOf_eq] at hp ⊢
+  obtain ⟨hcone, hsq, hne⟩ := hp
+  refine ⟨hcone, ?_, hne⟩
+  have hsq2 : μ ^ 2 ≤ m ^ 2 := by
+    refine sq_le_sq.mpr ?_
+    rw [abs_eq_self.mpr hμ0, abs_eq_self.mpr hm0.le]
+    exact hμle
+  exact le_trans (le_of_eq hsq) hsq2
+
+/-- **The unified low-shell exclusion (G2-cond-2).**  Under the gap at
+`m`, a vacuum-centered excitation charges *no* shell with `0 ≤ μ ≤ m` —
+the boundary shell `μ = m` and the massless shell `μ = 0` included.  One
+theorem covers the strict form of `Confinement.lean`, the `≤`-strengthening
+of audit C2, and the massless case. -/
+theorem free_mass_le_excluded (T : WightmanTheory H Labels) {m : ℝ}
+    (hmg : GapCondition T m) {ℓ : Labels.carrier} {f : TestFunction} {μ : ℝ}
+    (hμ0 : 0 ≤ μ) (hμle : μ ≤ m)
+    (hcenter : inner ℂ T.fields.vacuum.1 (excitation T ℓ f) = 0)
+    (hne : (T.energyMomentum.diagonal (excitation T ℓ f)) (massShell μ) ≠ 0) : False := by
+  obtain ⟨hm0, hall⟩ := hmg
+  set v := excitation T ℓ f with hv
+  have hproj : T.energyMomentum.projection (LowRegion m) v = 0 := hall v hcenter
+  have hint := T.energyMomentum.intersection (measurableSet_massShell μ) (lattice_set m)
+  rw [Set.inter_eq_self_of_subset_left (massShell_sub_lowRegion hm0 hμ0 hμle)] at hint
+  have hshell : T.energyMomentum.projection (massShell μ) v = 0 := by
+    have hEq : T.energyMomentum.projection (massShell μ) =
+        (T.energyMomentum.projection (massShell μ)).comp
+          (T.energyMomentum.projection (LowRegion m)) := hint.symm
+    rw [hEq, ContinuousLinearMap.comp_apply, hproj]
+    exact map_zero _
+  have hreal : (T.energyMomentum.diagonal v).real (massShell μ) = 0 := by
+    have h := T.energyMomentum.diagonalIdentity (measurableSet_massShell μ) v
+    rw [hshell] at h
+    simp only [inner_zero_right] at h
+    exact Complex.ofReal_eq_zero.mp h
+  have hneTop : (T.energyMomentum.diagonal v) (massShell μ) ≠ ∞ := measure_ne_top _ _
+  exact hne (measureReal_eq_zero_iff hneTop |>.mp hreal)
+
+/-- **The massless case made explicit (G2-cond-1, correction).**  Under the
+gap at `m`, a vacuum-centered excitation cannot charge the massless shell
+at all: the detector's blind spot is exactly what the gap removes. -/
+theorem free_massless_excluded (T : WightmanTheory H Labels) {m : ℝ}
+    (hmg : GapCondition T m) {ℓ : Labels.carrier} {f : TestFunction}
+    (hcenter : inner ℂ T.fields.vacuum.1 (excitation T ℓ f) = 0)
+    (hne : (T.energyMomentum.diagonal (excitation T ℓ f)) (massShell 0) ≠ 0) : False :=
+  free_mass_le_excluded T hmg (le_refl 0) (le_of_lt hmg.1) hcenter hne
+
+/-! ## Audit V (cont.): the condensate is a linear functional -/
+
+/-- Excitations are additive in the label. -/
+theorem excitation_add (T : WightmanTheory H Labels) (ℓ ℓ' : Labels.carrier)
+    (f : TestFunction) :
+    excitation T (ℓ + ℓ') f = excitation T ℓ f + excitation T ℓ' f := by
+  simp only [excitation, map_add, LinearMap.add_apply, Submodule.coe_add]
+
+/-- The one-point vacuum expectation is ℂ-linear in the label (scaling). -/
+theorem vacuumExpectation_one_smul (T : WightmanTheory H Labels) (c : ℂ)
+    (ℓ : Labels.carrier) (f : TestFunction) :
+    T.fields.vacuumExpectation (fun _ : Fin 1 => c • ℓ) (fun _ : Fin 1 => f)
+      = c * T.fields.vacuumExpectation (fun _ : Fin 1 => ℓ) (fun _ : Fin 1 => f) := by
+  rw [vacuumExpectation_one, vacuumExpectation_one, excitation_smul, inner_smul_right]
+
+/-- The one-point vacuum expectation is ℂ-linear in the label (addition). -/
+theorem vacuumExpectation_one_add (T : WightmanTheory H Labels) (ℓ ℓ' : Labels.carrier)
+    (f : TestFunction) :
+    T.fields.vacuumExpectation (fun _ : Fin 1 => ℓ + ℓ') (fun _ : Fin 1 => f)
+      = T.fields.vacuumExpectation (fun _ : Fin 1 => ℓ) (fun _ : Fin 1 => f)
+        + T.fields.vacuumExpectation (fun _ : Fin 1 => ℓ') (fun _ : Fin 1 => f) := by
+  rw [vacuumExpectation_one, vacuumExpectation_one, vacuumExpectation_one, excitation_add,
+    inner_add_right]
+
+/-- **The condensate (G2-cond-5).**  For each test function, the one-point
+map `ℓ ↦ ⟨Ω, φ_ℓ(f) Ω⟩` is a ℂ-linear functional on the label space.  A
+scalar condensate is therefore a *degree of freedom* of the public language
+— an element of a dual space — and not something its axioms can decide.
+Ledger datum L3 is precisely the vanishing of this functional. -/
+noncomputable def condensate (T : WightmanTheory H Labels) (f : TestFunction) :
+    Labels.carrier →ₗ[ℂ] ℂ where
+  toFun ℓ := T.fields.vacuumExpectation (fun _ : Fin 1 => ℓ) (fun _ : Fin 1 => f)
+  map_add' ℓ ℓ' := vacuumExpectation_one_add T ℓ ℓ' f
+  map_smul' c ℓ := vacuumExpectation_one_smul T c ℓ f
+
+/-- `VacuumCentered T ℓ` is exactly the vanishing of every condensate
+component at `ℓ`. -/
+theorem vacuumCentered_iff_condensate (T : WightmanTheory H Labels) (ℓ : Labels.carrier) :
+    VacuumCentered T ℓ ↔ ∀ f : TestFunction, condensate T f ℓ = 0 := by
+  constructor
+  · intro h f
+    rw [show condensate T f ℓ = T.fields.vacuumExpectation (fun _ : Fin 1 => ℓ)
+          (fun _ : Fin 1 => f) from rfl, vacuumExpectation_one]
+    exact h f
+  · intro h f
+    rw [← vacuumExpectation_one]
+    exact h f
+
+/-- The one-point datum is scale-closed: rescaling a label by `c ≠ 0`
+rescales the condensate by `c`, changing no zero-set. -/
+theorem vacuumCentered_smul_iff (T : WightmanTheory H Labels) {c : ℂ} (hc : c ≠ 0)
+    (ℓ : Labels.carrier) : VacuumCentered T (c • ℓ) ↔ VacuumCentered T ℓ := by
+  constructor
+  · intro h f
+    have h0 := h f
+    rw [excitation_smul, inner_smul_right, mul_eq_zero] at h0
+    rcases h0 with h0 | h0
+    · exact absurd h0 hc
+    · exact h0
+  · intro h f
+    rw [excitation_smul, inner_smul_right, h f, mul_zero]
+
+/-- Confinement is scale-closed (the `ConfinedLabel` twin of
+`freeLabel_smul_iff`). -/
+theorem confinedLabel_smul_iff (T : WightmanTheory H Labels) {c : ℂ} (hc : c ≠ 0)
+    (ℓ : Labels.carrier) : ConfinedLabel T (c • ℓ) ↔ ConfinedLabel T ℓ := by
+  constructor
+  · intro h hf
+    exact h ((freeLabel_smul_iff T hc ℓ).mpr hf)
+  · intro h hf
+    exact h ((freeLabel_smul_iff T hc ℓ).mp hf)
+
+/-- **Confinement is decided entirely above the gap (G2-cond-3).**  Under
+the gap at `m` and the one-point datum, a label is free iff it charges some
+shell strictly above `m`: the entire low spectrum — massless shell and gap
+boundary included — is irrelevant to the verdict. -/
+theorem freeLabel_iff_heavyCharging (T : WightmanTheory H Labels) {m : ℝ}
+    (hmg : GapCondition T m) {ℓ : Labels.carrier} (hvc : VacuumCentered T ℓ) :
+    FreeLabel T ℓ ↔ ∃ μ : ℝ, m < μ ∧ ∃ f : TestFunction,
+      (T.energyMomentum.diagonal (excitation T ℓ f)) (massShell μ) ≠ 0 := by
+  constructor
+  · rintro ⟨μ, hμ0, f, hne⟩
+    refine ⟨μ, ?_, f, hne⟩
+    by_contra hle
+    exact free_mass_le_excluded T hmg hμ0.le (le_of_not_gt hle) (hvc f) hne
+  · rintro ⟨μ, hmμ, f, hne⟩
+    exact ⟨μ, lt_trans hmg.1 hmμ, f, hne⟩
+
+/-- The heavy-shell form of the verdict: with the gap and the one-point
+datum, nullity of all shells above the gap is *equivalent* to confinement. -/
+theorem confined_of_heavyNull (T : WightmanTheory H Labels) {m : ℝ}
+    (hmg : GapCondition T m) {ℓ : Labels.carrier} (hvc : VacuumCentered T ℓ)
+    (hnull : ∀ μ : ℝ, m < μ → ∀ f : TestFunction,
+      (T.energyMomentum.diagonal (excitation T ℓ f)) (massShell μ) = 0) :
+    ConfinedLabel T ℓ := by
+  intro hfree
+  obtain ⟨μ, hmμ, f, hne⟩ := (freeLabel_iff_heavyCharging T hmg hvc).mp hfree
+  exact hne (hnull μ hmμ f)
+
+/-- **The detectors agree in a gapped theory (G2-cond-1, correction).**
+With the gap at `m` and `VacuumCentered T ℓ`, the massless blind spot of
+`FreeLabel` is bridged: the corrected detector `FreeLabel0` is equivalent
+to `FreeLabel` — the massless shell can never be the sole free carrier of a
+vacuum-centered label in a gapped theory. -/
+theorem freeLabel0_iff_freeLabel_of_massGap (T : WightmanTheory H Labels) {m : ℝ}
+    (hmg : GapCondition T m) {ℓ : Labels.carrier} (hvc : VacuumCentered T ℓ) :
+    FreeLabel0 T ℓ ↔ FreeLabel T ℓ := by
+  constructor
+  · rintro ⟨μ, hμ0, f, hne⟩
+    by_cases hzero : μ = 0
+    · subst hzero
+      exact (free_massless_excluded T hmg (hvc f) hne).elim
+    · by_cases hle : μ ≤ m
+      · exact (free_mass_le_excluded T hmg hμ0 hle (hvc f) hne).elim
+      · exact ⟨μ, lt_of_le_of_ne hμ0 (Ne.symm hzero), f, hne⟩
+  · rintro ⟨μ, hμ0, f, hne⟩
+    exact ⟨μ, hμ0.le, f, hne⟩
+
+/-- Hence the two confinement predicates agree in a gapped theory with the
+one-point datum. -/
+theorem confinedLabel0_iff_confinedLabel_of_massGap (T : WightmanTheory H Labels)
+    {m : ℝ} (hmg : GapCondition T m) {ℓ : Labels.carrier} (hvc : VacuumCentered T ℓ) :
+    ConfinedLabel0 T ℓ ↔ ConfinedLabel T ℓ := by
+  constructor
+  · intro h hf
+    exact h ((freeLabel0_iff_freeLabel_of_massGap T hmg hvc).mpr hf)
+  · intro h hf
+    exact h ((freeLabel0_iff_freeLabel_of_massGap T hmg hvc).mp hf)
+
+/-! ## Audit V (cont.): the complete exclusive characterization of free labels -/
+
+/-- Candidate missing interface between `WightmanTheory` and `GaugeGroup`
+(copied verbatim from `Confinement.lean`, which is not a library root). -/
+structure GaugeIntertwinesTypeDef (T : WightmanTheory H Labels)
+    (gauge : GaugeGroup) where
+  ρ : ↥gauge.image → Labels.carrier ≃ₗ[ℂ] Labels.carrier
+  U : ↥gauge.image → H.Operator
+  vacuumFixed (g : ↥gauge.image) : U g T.fields.vacuum.1 = T.fields.vacuum.1
+  domainMapsTo (g : ↥gauge.image) (v : H.carrier) :
+    v ∈ T.fields.domain → U g v ∈ T.fields.domain
+  covariance (g : ↥gauge.image) (ℓ : Labels.carrier) (f : TestFunction)
+      (v : ↥T.fields.domain) :
+    U g (T.fields.field ℓ f v).1 =
+      (T.fields.field (ρ g ℓ) f
+        ⟨U g v.1, domainMapsTo g v.1 v.2⟩).1
+  separates (ℓ ℓ' : Labels.carrier) (f : TestFunction) :
+    excitation T ℓ f = excitation T ℓ' f → excitation T ℓ f ≠ 0 → ℓ = ℓ'
+
+/-- The Gauss-law-shaped datum (copied verbatim from `Confinement.lean`). -/
+def ShellNeutral (T : WightmanTheory H Labels) (gauge : GaugeGroup)
+    (U : ↥gauge.image → H.Operator) : Prop :=
+  ∀ (g : ↥gauge.image) (ℓ : Labels.carrier) (f : TestFunction) (m : ℝ),
+    0 < m →
+    (T.energyMomentum.diagonal (excitation T ℓ f)) (massShell m) ≠ 0 →
+    U g (excitation T ℓ f) = excitation T ℓ f
+
+/-- A spectrally charged excitation is a nonzero state (copied verbatim). -/
+theorem excitation_nonzero_of_free {T : WightmanTheory H Labels}
+    {ℓ : Labels.carrier} {f : TestFunction} {m : ℝ}
+    (hne : (T.energyMomentum.diagonal (excitation T ℓ f)) (massShell m) ≠ 0) :
+    excitation T ℓ f ≠ 0 := by
+  intro h0
+  rw [h0] at hne
+  exact hne (diagonal_zero_measure T m)
+
+/-- Gauge covariance of the vacuum excitation (copied verbatim). -/
+lemma gauge_excitation (T : WightmanTheory H Labels) (gauge : GaugeGroup)
+    (I : GaugeIntertwinesTypeDef T gauge) (g : ↥gauge.image) (ℓ : Labels.carrier)
+    (f : TestFunction) :
+    I.U g (excitation T ℓ f) = excitation T (I.ρ g ℓ) f := by
+  have hc := I.covariance g ℓ f T.fields.vacuum
+  show I.U g (T.fields.field ℓ f T.fields.vacuum).1 =
+    (T.fields.field (I.ρ g ℓ) f T.fields.vacuum).1
+  rw [hc]
+  exact congrArg (fun v : ↥T.fields.domain => (T.fields.field (I.ρ g ℓ) f v).1)
+    (Subtype.ext (I.vacuumFixed g))
+
+/-- Every spectrally free label is gauge-fixed (copied verbatim). -/
+theorem freeLabel_gauge_trivial (T : WightmanTheory H Labels) (gauge : GaugeGroup)
+    (I : GaugeIntertwinesTypeDef T gauge) (hphys : ShellNeutral T gauge I.U)
+    {ℓ : Labels.carrier} (hfree : FreeLabel T ℓ) (g : ↥gauge.image) :
+    I.ρ g ℓ = ℓ := by
+  obtain ⟨m, hm, f, hne⟩ := hfree
+  have h0 : excitation T ℓ f ≠ 0 := excitation_nonzero_of_free hne
+  have hh : excitation T (I.ρ g ℓ) f = excitation T ℓ f :=
+    (gauge_excitation T gauge I g ℓ f).symm.trans (hphys g ℓ f m hm hne)
+  exact (I.separates ℓ (I.ρ g ℓ) f hh.symm h0).symm
+
+/-- **The complete exclusive characterization of a free label in the public
+language (G2-cond-7).**  Under the interface (`GaugeIntertwinesTypeDef`),
+the Gauss-law datum (`ShellNeutral`), the gap at `m`, and the one-point
+datum, a free label is exactly: a **gauge singlet** whose every charged
+shell lies **strictly above the gap**.  Everything the public language can
+say about a free colored particle is assembled here. -/
+theorem free_label_singlet_and_heavy (T : WightmanTheory H Labels) (gauge : GaugeGroup)
+    (I : GaugeIntertwinesTypeDef T gauge) (hphys : ShellNeutral T gauge I.U)
+    {m : ℝ} (hmg : GapCondition T m) {ℓ : Labels.carrier} (hvc : VacuumCentered T ℓ)
+    (hfree : FreeLabel T ℓ) (g : ↥gauge.image) :
+    I.ρ g ℓ = ℓ ∧
+      ∀ μ : ℝ, 0 < μ → ∀ f : TestFunction,
+        (T.energyMomentum.diagonal (excitation T ℓ f)) (massShell μ) ≠ 0 → m < μ := by
+  refine ⟨freeLabel_gauge_trivial T gauge I hphys hfree g, fun μ hμ f hne => ?_⟩
+  exact free_label_mass_gt_of_massGap T hmg hμ (hvc f) hne
+
 end YangMills
 end

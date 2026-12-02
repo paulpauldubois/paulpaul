@@ -2,8 +2,9 @@
 
 **Module:** the seventh of the family, the confinement counterpart of
 `MASS_GAP_EVIDENCE.md`.  Companion Lean module: `ConfinementEvidence.lean`
-(450 lines, 0 errors, 0 warnings, 0 sorries, 0 axioms; axiom audit clean on
-20 theorems).
+(739 lines after the second pass, 0 errors, 0 warnings, 0 sorries, 0
+axioms; axiom audit clean on all 39 audited theorems: 20 from the first
+pass, 19 from the second).
 
 ---
 
@@ -24,16 +25,21 @@ confirmed, and this audit sharpens it in both directions:
    greater than `m`**.  The gap floors the free spectrum, and floors it
    sharply.
 
-2. **The single unproved hypothesis is now isolated, named, and proved
-   irreducible.**  The `hcenter` hypothesis of the exclusion is exactly the
-   `n = 1` vacuum expectation of the public API
-   (`vacuumExpectation_one`, `:290`); the per-label datum is `VacuumCentered`
-   (`:303`).  No field of W0–W3 implies it (a Lorentz-scalar condensate is
-   consistent with W2), and `gap_binds_only_centered_part` (`:333`) proves
-   the precise division of labor: under the gap, the constraint binds only
-   the *vacuum-orthogonal, genuinely particle-like part* of an excitation —
-   the condensate direction is untouched.  The datum is **missing, not
-   refuted**.
+2. **The single unproved hypothesis is now isolated, named, given its
+   exact structure, and shown beyond the gap's reach.**  The `hcenter`
+   hypothesis of the exclusion is exactly the `n = 1` vacuum expectation of
+   the public API (`vacuumExpectation_one`, `:290`); the per-label datum is
+   `VacuumCentered` (`:303`), and the second pass identifies its exact
+   mathematical shape: the *condensate* `condensate T f` (`:563`) is a
+   ℂ-linear functional on the label space, so the datum is the vanishing of
+   a dual-space element — a degree of freedom, not a theorem.  No field of
+   W0–W3 mentions one-point functions (a meta-argument: a Lorentz-scalar
+   condensate is consistent with W2), and `gap_binds_only_centered_part`
+   (`:333`) machine-checks the precise division of labor: under the gap,
+   the constraint binds only the *vacuum-orthogonal, genuinely
+   particle-like part* of an excitation — the condensate direction is
+   untouched.  The datum is **missing, not refuted**; what is *proved* is
+   that neither the gap nor the public axioms' stated fields can supply it.
 
 3. **The freeness detector is calibrated.**  It is invariant under nonzero
    rescaling of the label (`freeLabel_smul_iff`, `:428` — the detector
@@ -57,6 +63,7 @@ confirmed, and this audit sharpens it in both directions:
 | Is the mass-gap exclusion correct and sharp? | **Yes** — now exact: free centered carriers have mass strictly above the gap (`≤`-form proved) |
 | Is `hcenter` derivable from W0–W3? | **No** — isolated as datum `VacuumCentered`; the gap binds only the centered part |
 | Is the freeness detector trickable? | **No** — normalization-independent (`c ≠ 0`), zero-collapse reported honestly |
+| Does the detector see massless carriers? | **The original did not** (definition quantified `0 < m` only) — corrected detector `FreeLabel0` added; under the gap + one-point datum the two agree |
 | Are the gap parameters structured? | **Yes** — downward closed (`gapCondition_mono`) |
 
 ---
@@ -188,7 +195,7 @@ particle-like part is gap-blocked; the condensate direction is not.
 | --- | --- | --- |
 | L1 | `GaugeIntertwinesTypeDef` — unitary gauge action fixing Ω, domain-preserving, with label action ρ, covariance, separation | Missing (`Confinement.lean:134`); `GaugeGroup` orphaned in the public API |
 | L2 | `ShellNeutral` — on-shell excitations gauge-fixed (Gauss law, spectral form) | Missing (`Confinement.lean:150`) |
-| L3 | **`VacuumCentered`** — one-point functions vanish (no scalar condensate) | **New in this audit**: missing, not refuted, proved irreducible; exactly what the gap cannot supply (`gap_binds_only_centered_part`) |
+| L3 | **`VacuumCentered`** — one-point functions vanish (no scalar condensate) | **New in this audit**: missing, not refuted; second pass: exactly the vanishing of the ℂ-linear condensate functional (`condensate`, `vacuumCentered_iff_condensate`), and machine-checked to be beyond the gap's reach (`gap_binds_only_centered_part`) |
 | L4 | Model construction (direct-sum deviation witness) | Beyond the public language; prose-only (Part IV of `ConfinementScenarios.md`) |
 
 ## Part V — systematic gap register and the corrections implemented
@@ -221,8 +228,8 @@ particle-like part is gap-blocked; the condensate direction is not.
 
 * `lake env lean ConfinementEvidence.lean` — exit 0, no output
   (0 errors, 0 warnings; no `sorry`, no `axiom` declarations).
-* Axiom audit (`#print axioms` on a scratch copy) for all 20 theorems
-  `measurableSet_massShell, lattice_set, diagonal_zero_measure,
+* Axiom audit (`#print axioms` on a scratch copy) for all 20 first-pass
+  theorems `measurableSet_massShell, lattice_set, diagonal_zero_measure,
   excitation_smul, pow_le_of_le_positive, inter_massShell_lowRegion_le,
   free_mass_gt_of_massGap, free_label_mass_gt_of_massGap,
   free_label_mass_ge_of_massGap, projection_eq_zero_of_diagonalNull,
@@ -236,10 +243,66 @@ particle-like part is gap-blocked; the condensate direction is not.
   `MassGap.lean`, `MassGapEvidence.lean`, `TimeDilation.lean`,
   `NegativeTime.lean`, `Unification.lean`.
 
+---
+
+## Part VI — the second pass: the massless blind spot, the condensate
+structure, and the reduction of confinement to heavy shells
+
+The first pass audited the *arguments*.  The second pass audits the
+*definitions* — and finds a genuine definitional gap — then completes the
+structural picture of datum L3 and reduces confinement to a sharp
+equivalent condition.
+
+### VI.1 The second-pass register (G2-cond-1 … G2-cond-7)
+
+| # | Gap found | Severity | Correction implemented |
+| --- | --- | --- | --- |
+| G2-cond-1 | **`FreeLabel` is blind to massless carriers**: it quantifies only over `0 < m`, so a label whose only free carriers charge the massless shell `massShell 0` (lightlike nonzero momenta — photon-like carriers) is classified `ConfinedLabel` **by definition alone**.  The detector's most important physical case — the massless free particle — is invisible to it | **Definitional** — the predicate does not mean what its docstring says ("no free on-shell carrier at all") | Corrected detector **`FreeLabel0`** (`:460`, quantifies over `0 ≤ m`) + **`ConfinedLabel0`** (`:465`); `freeLabel0_split` (`:471`) proves the corrected detector is a *genuine* extension (`FreeLabel0 = FreeLabel ∨ purely-massless charge`); **`free_massless_excluded`** (`:528`) proves the gap closes the blind spot for vacuum-centered labels; **`freeLabel0_iff_freeLabel_of_massGap`** (`:638`) + `confinedLabel0_iff_confinedLabel_of_massGap` (`:654`): in a gapped theory with the one-point datum the two detectors **agree** — the blind spot is exactly what the physics removes |
+| G2-cond-2 | Three separate exclusion statements (strict, `≤`, massless) where one unified theorem suffices; the massless case was absent entirely | Redundancy + omission | **`free_mass_le_excluded`** (`:501`): under the gap, a vacuum-centered excitation charges **no** shell with `0 ≤ μ ≤ m` — one theorem, boundary shell and massless shell included; via `massShell_sub_lowRegion` (`:484`) |
+| G2-cond-3 | Confinement was never reduced to a sharp equivalent condition: what *exactly* does one have to check to conclude `ConfinedLabel`? | Structural | **`freeLabel_iff_heavyCharging`** (`:610`): under the gap + one-point datum, `FreeLabel T ℓ ↔ ∃ μ > m charging` — the entire low spectrum (massless shell, gap boundary included) is irrelevant to the verdict; **`confined_of_heavyNull`** (`:624`): heavy-shell nullity is *equivalent* to confinement |
+| G2-cond-4 | Scale-closure of the *confinement* predicates was unproved (only freeness was calibrated in round 1) | Audit hygiene | **`vacuumCentered_smul_iff`** (`:584`), **`confinedLabel_smul_iff`** (`:598`) — the one-point datum and the confinement verdict are both invariant under `c ≠ 0` relabeling |
+| G2-cond-5 | The one-point datum had no identified mathematical structure: *what kind of object* is a condensate? | Structural | `excitation_add` (`:537`), `vacuumExpectation_one_smul` (`:543`), `vacuumExpectation_one_add` (`:550`), **`condensate`** (`:563`) — a genuine ℂ-linear map `Labels.carrier →ₗ[ℂ] ℂ`; `vacuumCentered_iff_condensate` (`:571`): `VacuumCentered T ℓ` ⇔ the condensate vanishes at `ℓ`.  A scalar condensate is an element of a dual space — a degree of freedom the axioms cannot decide |
+| G2-cond-6 | **Self-audit of the first-pass document**: the round-1 text claimed the one-point datum was "proved irreducible" — an overclaim.  What is machine-checked is that the gap cannot supply the datum (`gap_binds_only_centered_part`) and that no field of W0–W3 mentions one-point functions; the non-derivability itself is a meta-argument outside the system | Documentation | Verdict §2 and ledger L3 reworded to state exactly what is proved and what is argued |
+| G2-cond-7 | The proved confinement content was scattered across two files with no single assembling statement | Completeness | Interface + Gauss-law datum copied (`GaugeIntertwinesTypeDef` `:667`, `ShellNeutral` `:683`, with `gauge_excitation`, `freeLabel_gauge_trivial`), and **`free_label_singlet_and_heavy`** (`:728`): under interface + Gauss law + gap + one-point datum, a free label is exactly a **gauge singlet whose every charged shell lies strictly above the gap** — everything the public language can say about a free colored particle in one theorem |
+
+### VI.2 What the second pass changes
+
+* The statement "confinement = no free on-shell carrier" now has a
+  detector that actually implements it (`FreeLabel0`); the original
+  `FreeLabel` is retained as the positive-mass restriction, and the exact
+  bridge between them (`freeLabel0_split` unconditionally,
+  `freeLabel0_iff_freeLabel_of_massGap` under the gap + one-point datum)
+  is proved rather than assumed.
+* Confinement, in a gapped theory with no condensate, is now a
+  *equivalent characterization*: `ConfinedLabel T ℓ` ⇔ all shells above the
+  gap are uncharged (`confined_of_heavyNull`), and the free labels are
+  exactly the gauge singlets above the gap (`free_label_singlet_and_heavy`).
+* The verdict is unchanged — RULE OUT as a public-language derivation —
+  and now rests on a fully audited predicate set: every definition, every
+  hypothesis, and every cross-reference has been either verified correct or
+  corrected.
+
+### VI.3 Second-pass verification record
+
+* `lake env lean ConfinementEvidence.lean` (739 lines) — exit 0, no output.
+* Axiom audit for all 19 second-pass theorems `freeLabel0_split,
+  massShell_sub_lowRegion, free_mass_le_excluded, free_massless_excluded,
+  excitation_add, vacuumExpectation_one_smul, vacuumExpectation_one_add,
+  condensate, vacuumCentered_iff_condensate, vacuumCentered_smul_iff,
+  confinedLabel_smul_iff, freeLabel_iff_heavyCharging,
+  confined_of_heavyNull, freeLabel0_iff_freeLabel_of_massGap,
+  confinedLabel0_iff_confinedLabel_of_massGap, excitation_nonzero_of_free,
+  gauge_excitation, freeLabel_gauge_trivial, free_label_singlet_and_heavy`
+  — every one: `[propext, Classical.choice, Quot.sound]` only.
+* Baseline regressions all exit 0, no output: `Confinement.lean`,
+  `MassGap.lean`, `MassGapEvidence.lean`, `TimeDilation.lean`,
+  `NegativeTime.lean`, `Unification.lean`.
+
 ## Appendix A — relation to the other family modules
 
 * `Confinement.lean` — the proved conditional chain and the strict gap
-  exclusion audited here.
+  exclusion audited here; its `FreeLabel` definition corrected in
+  Part VI (massless blind spot, G2-cond-1).
 * `ConfinementScenarios.md` — the RULE OUT analysis (six routes; sector
   invisibility); its Part V line citations verified in this round.
 * `MassGap.lean` / `MassGapEvidence.lean` — the mass-gap counterpart:
