@@ -75,6 +75,17 @@ New results (none of them in `MassGap.lean`):
   bound" clause, which shell charging contributes nothing to); and
   `laplaceRate_zeroState_eq_zero` (the zero state's rate is the junk value
   `0`, completing the G3-2/G4-3 bookkeeping).
+* Audit IX (completion pass) — **all approaches coincide**: the datum
+  `VacuumProjectorDatum` (rank-one vacuum projection at the origin, the
+  physics content of E6) is bridged to ledger V1 by
+  `vacuumAtom_of_vacuumProjectorDatum`; the convergence chain
+  **`vacuumAtom_iff_rateUniform`** proves that under the mass gap the
+  following are ONE condition, not three — V1, uniform slab nullity at
+  `m`, and the uniform rate bound `m ≤ LaplaceRate T ψ` (middle leg
+  `slabNull_iff_rateUniform` unconditional); and
+  `exists_residual_of_not_vacuumAtom` exhibits the exact residual the
+  public language cannot decide — a specific vacuum-orthogonal
+  nonzero-mass state with rate strictly below the gap scale.
 
 No `sorry` and no `axiom`; nothing is assumed beyond the public language.
 -/
@@ -1226,12 +1237,100 @@ theorem laplaceRate_zeroState_eq_zero (T : WightmanTheory H Labels) :
       have hcontra : (b + 1 : ℝ) ≤ b := hb hmem
       exact absurd hcontra (by linarith)
     · -- b < -1: the threshold 0 already exceeds b
-      have hneg := hpos
       have hmem0 : (0 : ℝ) ∈ {m : ℝ | RateBound T 0 m} :=
         Set.mem_setOf.mpr (rateBound_zeroState T (le_refl 0))
       have hgt : b < 0 := by linarith
       exact absurd (hb hmem0) (not_le.mpr hgt)
   exact Real.sSup_of_not_bddAbove hunb
+
+/-! ## The evidence audit IX (completion pass): all approaches coincide -/
+
+/-- **The physics datum behind ledger V1, named.** In genuine Wightman
+theory the spectral projector at the origin is the rank-one vacuum
+projection, `E({0})ψ = ⟨Ω,ψ⟩·Ω` — zero is a simple spectral value occupied
+by the vacuum alone. The public API cannot state this: the point
+projectors of the joint PVM are unconstrained at `{0}`. This definition
+carries the datum visibly, and `vacuumAtom_of_vacuumProjectorDatum`
+proves the bridge from it to ledger datum V1 — the exact prose claim of
+Part II (E6), now machine-checked. -/
+def VacuumProjectorDatum (T : WightmanTheory H Labels) : Prop :=
+  ∀ ψ : H.carrier, T.energyMomentum.projection {(0 : Spacetime)} ψ =
+    (inner ℂ T.fields.vacuum.1 ψ) • T.fields.vacuum.1
+
+/-- **The V1 bridge.** The vacuum-projection datum implies the vacuum-atom
+datum: a vacuum-orthogonal state is annihilated by `E({0})`, hence charges
+the origin with zero spectral weight. -/
+theorem vacuumAtom_of_vacuumProjectorDatum (T : WightmanTheory H Labels)
+    (hvp : VacuumProjectorDatum T) : VacuumAtom T := by
+  intro ψ horth
+  have hp0 : T.energyMomentum.projection {(0 : Spacetime)} ψ = 0 := by
+    rw [hvp ψ, horth]
+    simp
+  have hdi := T.energyMomentum.diagonalIdentity
+    (measurableSet_singleton ((0 : Spacetime))) ψ
+  rw [hp0, inner_zero_right] at hdi
+  have hne : (T.energyMomentum.diagonal ψ) {(0 : Spacetime)} ≠ ⊤ :=
+    measure_ne_top _ _
+  exact measureReal_eq_zero_iff hne |>.mp (Complex.ofReal_eq_zero.mp hdi)
+
+/-- **The convergence of all approaches — the middle leg (unconditional).**
+Uniform slab nullity for vacuum-orthogonal states is *equivalent* to the
+uniform rate statement `m ≤ LaplaceRate T ψ` for every vacuum-orthogonal
+state of nonzero total spectral mass. This leg needs no gap: it is the
+fifth pass's cut biconditional (`lowTime_null_iff_le_rate`), quantified. -/
+theorem slabNull_iff_rateUniform (T : WightmanTheory H Labels) (hW0 : T.W0)
+    {m : ℝ} (hm0 : 0 ≤ m) :
+    (∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+        (T.energyMomentum.diagonal ψ) {p | time p < m} = 0) ↔
+    (∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+        (T.energyMomentum.diagonal ψ) Set.univ ≠ 0 → m ≤ LaplaceRate T ψ) := by
+  constructor
+  · intro h ψ horth hmeas
+    exact (lowTime_null_iff_le_rate T hW0 ψ hmeas hm0).mp (h ψ horth)
+  · intro h ψ horth
+    by_cases hmeas : (T.energyMomentum.diagonal ψ) Set.univ = 0
+    · exact le_antisymm ((measure_mono (Set.subset_univ _)).trans (le_of_eq hmeas)) zero_le
+    · exact (lowTime_null_iff_le_rate T hW0 ψ hmeas hm0).mpr (h ψ horth hmeas)
+
+/-- **The convergence of all approaches — the full chain (completion-pass
+capstone).** Under the mass gap, the following are ONE condition, not
+three: ledger datum V1 (the vacuum atom), uniform slab nullity at `m`, and
+the uniform rate bound `m ≤ LaplaceRate T ψ`. The rate route, the slab
+route, and the spectral route to the gap's residual all pass through the
+same single datum — this is the precise content of "all approaches
+simultaneously": they do not merely fail together, they are provably the
+same assumption. -/
+theorem vacuumAtom_iff_rateUniform (T : WightmanTheory H Labels) (hW0 : T.W0)
+    {m : ℝ} (hm0 : 0 < m) (hgap : MassGap T m) :
+    VacuumAtom T ↔
+      (∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+        (T.energyMomentum.diagonal ψ) Set.univ ≠ 0 → m ≤ LaplaceRate T ψ) :=
+  (slabNull_iff_vacuumAtom T hW0 hm0 hgap).symm.trans (slabNull_iff_rateUniform T hW0 hm0.le)
+
+/-- **The residual, exhibited.** Without V1, the mass gap leaves a specific
+undecided object: a vacuum-orthogonal state of nonzero total spectral mass
+whose Laplace rate is strictly below the gap scale. This is the exact
+residual the public language cannot decide — the remaining work of the
+proof, located to a single datum. -/
+theorem exists_residual_of_not_vacuumAtom (T : WightmanTheory H Labels)
+    (hW0 : T.W0) {m : ℝ} (hm0 : 0 < m) (hgap : MassGap T m)
+    (hnotvac : ¬ VacuumAtom T) :
+    ∃ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 ∧
+      (T.energyMomentum.diagonal ψ) Set.univ ≠ 0 ∧ LaplaceRate T ψ < m := by
+  have hnex : ¬ ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) {p | time p < m} = 0 := fun h =>
+    hnotvac ((slabNull_iff_vacuumAtom T hW0 hm0 hgap).mp h)
+  obtain ⟨ψ, horth, hnotnull⟩ : ∃ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 ∧
+      (T.energyMomentum.diagonal ψ) {p | time p < m} ≠ 0 := by
+    by_contra hcon
+    refine hnex (fun ψ horth => ?_)
+    by_contra hnull
+    exact hcon ⟨ψ, horth, hnull⟩
+  have htot : (T.energyMomentum.diagonal ψ) Set.univ ≠ 0 := by
+    intro h0
+    exact hnotnull (le_antisymm ((measure_mono (Set.subset_univ _)).trans (le_of_eq h0)) zero_le)
+  refine ⟨ψ, horth, htot, lt_of_not_ge fun hge => hnotnull ?_⟩
+  exact (lowTime_null_iff_le_rate T hW0 ψ htot hm0.le).mpr hge
 
 
 end YangMills

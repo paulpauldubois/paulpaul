@@ -793,5 +793,24 @@ theorem free_label_time_ge (T : WightmanTheory H Labels) {ℓ : Labels.carrier}
   obtain ⟨μ, hμ, f, hne⟩ := hfree
   exact ⟨μ, hμ, f, charging_time_ge T ℓ f hμ.le hne⟩
 
+/-! ## The completion pass (Audit C4): conditional color confinement in one statement -/
+
+/-- **Conditional color confinement — the completion-pass capstone.** Under
+the gauge interface and shell neutrality ALONE — no mass gap, no one-point
+datum — every color-charged label is confined: a label moved by some gauge
+transformation admits no vacuum excitation charging any positive-mass
+shell. This is the Gauss-law confinement of color in one statement, the
+contrapositive of `freeLabel_gauge_trivial`: a free carrier's excitation
+is both gauge-invariant (shell neutrality, on-shell) and gauge-covariant
+(covariance), so `separates` forces the label to be gauge-fixed. The
+*unconditional* reading is exactly what the interface datum's absence
+blocks — the verdict RULE OUT as a public-language derivation is the
+statement that this hypothesis chain is not dischargeable from `W0`–`W3`. -/
+theorem confined_of_colored (T : WightmanTheory H Labels) (gauge : GaugeGroup)
+    (I : GaugeIntertwinesTypeDef T gauge) (hphys : ShellNeutral T gauge I.U)
+    {ℓ : Labels.carrier} {g : ↥gauge.image} (hcol : I.ρ g ℓ ≠ ℓ) :
+    ConfinedLabel T ℓ :=
+  fun hfree => hcol (freeLabel_gauge_trivial T gauge I hphys hfree g)
+
 end YangMills
 end

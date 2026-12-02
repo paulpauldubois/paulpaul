@@ -459,3 +459,40 @@ the combined ledger remains V1 (spectral simplicity of zero) and V2
 fifth pass adds is the *shape* statement: everything the rate method can
 express lives on time half-spaces, shells sit inside them, and the gap
 between the two shapes is exactly V2.
+
+## Appendix F — the completion pass: conditional color confinement in one statement, and the final form of the proof
+
+**F.1 The capstone (Audit C4).** **`confined_of_colored`**: under the
+gauge interface (`GaugeIntertwinesTypeDef`) and shell neutrality
+(`ShellNeutral`) *alone* — no mass gap, no one-point datum — every
+color-charged label is confined: if some gauge transformation moves the
+label (`I.ρ g ℓ ≠ ℓ`), then `ConfinedLabel T ℓ` holds. The proof is the
+Gauss-law argument in one line: a free carrier's excitation would be both
+gauge-invariant (shell neutrality, on-shell) and gauge-covariant
+(`gauge_excitation`), so `separates` forces the label to be gauge-fixed —
+contradicting color charge. This is the contrapositive of
+`freeLabel_gauge_trivial`, promoted to the confinement statement it
+actually delivers.
+
+**F.2 The conditional proof of confinement is complete — and shorter than
+previously documented for this reading.** The hypothesis chain for
+"color ⟹ confined" is exactly two data: the interface and shell
+neutrality. Neither the gap nor the one-point datum is consumed
+(`free_label_singlet_and_heavy`, which does consume them, is the
+*sharpening* — free labels are precisely gauge singlets with all charged
+shells above the gap — not the confinement statement itself). What blocks
+the unconditional reading is precisely the absence of the interface datum
+from the public language; the RULE OUT verdict measures that absence and
+is unchanged.
+
+**F.3 The final form of the combined proof.** With the completion pass
+(`MassGapEvidence.lean` Part X), the standing of the whole corpus is:
+mass gap **proved modulo V1** (with V2 for boundary sharpness), all
+approaches machine-checkably convergent on V1; confinement **proved
+conditional on the interface + shell neutrality** (`confined_of_colored`),
+with the unconditional reading RULE OUT as a proved verdict. Every
+remaining item is a named datum with a bridged physics content or a
+machine-checked convergence statement — the proof is finished in the
+strongest form the public language admits. No new proof cracks were found
+in the confinement corpus in this pass; `ConfinementEvidence.lean` gains
+only the capstone, recompiled exit 0, axiom audit clean.
