@@ -606,5 +606,124 @@ theorem massGap_mono (T : WightmanTheory H Labels) {m m' : ℝ} (hm'0 : 0 < m')
   exact le_antisymm ((measure_mono hsub).trans
     (le_of_eq (diagonal_LowRegion_eq_zero T hgap ψ horth))) zero_le
 
+/-! ## The evidence audit V: the shell decomposition (refining the wedge node) -/
+
+/-- The shell part of the wedge — the mass shell inside the cone at time at
+least `m`. The rest point lives here (`restPoint_mem_wedge`), and §5.1.2 of
+`MassGapProof.md` shows boost covering cannot reach it. -/
+def shellRegion (m : ℝ) : Set Spacetime :=
+  {p | p ∈ forwardCone ∧ m ≤ time p ∧ minkowskiSquare p = m ^ 2}
+
+/-- The strict part of the wedge — `q < m²` at time `≥ m`: exactly the part
+the boost-covering sketch of §5.1.2 of `MassGapProof.md` reaches. -/
+def strictWedge (m : ℝ) : Set Spacetime :=
+  {p | p ∈ forwardCone ∧ m ≤ time p ∧ minkowskiSquare p < m ^ 2}
+
+theorem measurableSet_shellRegion (m : ℝ) : MeasurableSet (shellRegion m) := by
+  have h1 : MeasurableSet {p : Spacetime | minkowskiSquare p = m ^ 2} :=
+    (isClosed_eq continuous_minkowskiSquare continuous_const).measurableSet
+  have h2 : MeasurableSet {p : Spacetime | m ≤ time p} :=
+    (isClosed_le continuous_const time_cont).measurableSet
+  have heq : {p : Spacetime | minkowskiSquare p = m ^ 2} ∩
+      ({p : Spacetime | m ≤ time p} ∩ forwardCone) = shellRegion m := by
+    ext p
+    simp only [shellRegion, Set.mem_inter_iff, Set.mem_setOf_eq]
+    tauto
+  exact (h1.inter (h2.inter measurableSet_forwardCone)).congr heq
+
+/-- **The wedge decomposes exactly: `wedgeRegion = strictWedge ∪ shellRegion`.**
+The boost-covering motivation of the declared axiom reaches the first part
+only (§5.1.2); the second is the shell, where the rest point sits. **The
+entire unproved content of `wedgeNull_of_rate_of_intertwines` beyond the
+covering sketch is therefore exactly the nullity of `shellRegion m`** —
+ledger datum V2, isolated and localized. -/
+theorem wedge_eq_strictUnion_shell (m : ℝ) :
+    wedgeRegion m = strictWedge m ∪ shellRegion m := by
+  ext p
+  simp only [wedgeRegion, strictWedge, shellRegion, Set.mem_union, Set.mem_setOf_eq]
+  constructor
+  · rintro ⟨hc, hge, hsq⟩
+    rcases eq_or_ne (minkowskiSquare p) (m ^ 2) with hq | hq
+    · exact Or.inr ⟨hc, hge, hq⟩
+    · exact Or.inl ⟨hc, hge, lt_of_le_of_ne hsq hq⟩
+  · rintro (⟨hc, hge, hsq⟩ | ⟨hc, hge, hsq⟩)
+    · exact ⟨hc, hge, hsq.le⟩
+    · exact ⟨hc, hge, hsq.le⟩
+
+theorem strictWedge_disjoint_shell (m : ℝ) :
+    Disjoint (strictWedge m) (shellRegion m) := by
+  refine Set.disjoint_left.mpr fun a ha hb => ?_
+  simp only [strictWedge, shellRegion, Set.mem_setOf_eq] at ha hb
+  rw [hb.2.2] at ha
+  linarith
+
+theorem strictWedge_sub_lowRegion {m : ℝ} (hm0 : 0 < m) :
+    strictWedge m ⊆ LowRegion m := by
+  intro p hp
+  simp only [strictWedge, Set.mem_setOf_eq] at hp
+  obtain ⟨hcone, hge, hsq⟩ := hp
+  refine ⟨hcone, hsq.le, ?_⟩
+  intro hp0
+  rw [hp0] at hge
+  have ht0 : time (0 : Spacetime) = 0 := rfl
+  rw [ht0] at hge
+  linarith
+
+theorem shellRegion_sub_lowRegion {m : ℝ} (hm0 : 0 < m) :
+    shellRegion m ⊆ LowRegion m := by
+  intro p hp
+  simp only [shellRegion, Set.mem_setOf_eq] at hp
+  obtain ⟨hcone, hge, hsq⟩ := hp
+  refine ⟨hcone, hsq.le, ?_⟩
+  intro hp0
+  rw [hp0] at hge
+  have ht0 : time (0 : Spacetime) = 0 := rfl
+  rw [ht0] at hge
+  linarith
+
+/-- **The declared axiom's content splits exactly.** Wedge nullity for a
+state holds iff *both* the strict part (boost-reachable, §5.1.2) and the
+shell (not boost-reachable) are null: the gap-to-be-derived from boosts and
+the rate is precisely the shell half, datum V2. -/
+theorem wedgeNull_iff_strictAndShellNull (T : WightmanTheory H Labels) (m : ℝ)
+    (ψ : H.carrier) :
+    (T.energyMomentum.diagonal ψ) (wedgeRegion m) = 0 ↔
+      (T.energyMomentum.diagonal ψ) (strictWedge m) = 0 ∧
+        (T.energyMomentum.diagonal ψ) (shellRegion m) = 0 := by
+  constructor
+  · intro h
+    have h1 : (T.energyMomentum.diagonal ψ) (strictWedge m) = 0 := by
+      refine le_antisymm (le_trans (measure_mono ?_) h.le) zero_le
+      intro p hp
+      simp only [strictWedge, wedgeRegion, Set.mem_setOf_eq] at hp ⊢
+      exact ⟨hp.1, hp.2.1, hp.2.2.le⟩
+    have h2 : (T.energyMomentum.diagonal ψ) (shellRegion m) = 0 := by
+      refine le_antisymm (le_trans (measure_mono ?_) h.le) zero_le
+      intro p hp
+      simp only [shellRegion, wedgeRegion, Set.mem_setOf_eq] at hp ⊢
+      exact ⟨hp.1, hp.2.1, hp.2.2.le⟩
+    exact ⟨h1, h2⟩
+  · rintro ⟨h1, h2⟩
+    rw [wedge_eq_strictUnion_shell]
+    refine le_antisymm ((measure_union_le _ _).trans ?_) zero_le
+    rw [h1, h2, add_zero]
+
+/-- **Datum V2's sufficient condition, isolated.** If the diagonal measure of
+a state is absolutely continuous with respect to any reference measure that
+vanishes on the shell, the shell is null. The public language supplies no
+such reference measure (no Lebesgue measure on `Spacetime` exists in the API,
+and no regularity axiom constrains the diagonal measures); in genuine
+Wightman theory the diagonal measures are absolutely continuous with respect
+to Lebesgue measure, whose restriction to the level set of the smooth
+function `minkowskiSquare` is null — which is precisely the missing
+regularity input. -/
+theorem shellNull_of_absolutelyContinuous (T : WightmanTheory H Labels) (m : ℝ)
+    (ψ : H.carrier) {ν : Measure Spacetime}
+    (hac : ∀ S : Set Spacetime, ν S = 0 → (T.energyMomentum.diagonal ψ) S = 0)
+    (hν : ν (shellRegion m) = 0) :
+    (T.energyMomentum.diagonal ψ) (shellRegion m) = 0 :=
+  hac _ hν
+
+
 end YangMills
 end

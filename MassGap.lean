@@ -378,12 +378,19 @@ def LorentzIntertwines (T : WightmanTheory H Labels) : Prop :=
 
 /-- **[B]-node — the one datum the public API lacks, declared as an explicit
 axiom.** Nullity of the massless wedge from the slab form. With
-`LorentzIntertwines T` this is the standard boost-covering argument (every point
-of the wedge has Lorentz images of arbitrarily small `time`, the vacuum is
-invariant so orthogonality to it is preserved, and slab nullity transfers across
-the intertwining); without a Lorentz intertwining datum the public API does not
-contain the statement needed to even begin, so it is **assumed** here — visibly,
-under its own name, as the missing datum the public API must eventually supply. -/
+`LorentzIntertwines T` the motivation is the boost-covering argument — with
+the caveat recorded in §5.1 of `MassGapProof.md`: boosts of a wedge point
+have images of time `t' ≥ τ(p) = √q(p)`, so the covering reaches only the
+strict part `{q < m²}` and **cannot** reach the shell `{q = m²}` where the
+rest point sits; the vacuum's invariance preserves orthogonality and slab
+nullity transfers across the intertwining, but shell nullity must be assumed
+on top (absolute continuity of the diagonal measures would supply it).
+Moreover, `massGap_iff_wedgeNull` in `MassGapEvidence.lean` shows this axiom
+is *equivalent* to `MassGap T m` given `W0` and the uniform rate — it is a
+restatement of the gap, not a step toward it. Without a Lorentz intertwining
+datum the public API does not contain the statement needed to even begin, so
+it is **assumed** here — visibly, under its own name, as the missing datum
+the public API must eventually supply. -/
 axiom wedgeNull_of_rate_of_intertwines {H : HilbertSpace} {Labels : FieldLabels}
     (T : WightmanTheory H Labels) (hW0 : T.W0) (hI : LorentzIntertwines T)
     (m : ℝ) (hrate : ∀ ψ : H.carrier, m ≤ LaplaceRate T ψ) (ψ : H.carrier) :

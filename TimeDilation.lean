@@ -449,7 +449,11 @@ of determinant `1` (public `ProperLorentz`), the image of the rest point at
 exactly, and coordinate time `≥ m` with equality only for the trivial action
 on the rest point. This is the Lorentz-geometric expression of "the mass gap
 is invariant; boosted frames measure dilated energies": `m` is the invariant,
-`t = γm` the frame-dependent reading, with `γ ≥ 1`. -/
+`t = γm` the frame-dependent reading, with `γ ≥ 1`. (Audit note E4 of
+`TIME_DILATION_SCENARIOS.md`: the *state-level* frame independence of the
+spectral gap — that the PVM conjugates under boosts — would require the
+missing `LorentzIntertwines` datum of `MassGap.lean`; what is proved here is
+the geometric layer, which is unconditional.) -/
 theorem boost_rest_clock (L : ProperLorentz) {m : ℝ} (hpos : 0 < m) :
     (L.val : Spacetime →L[ℝ] Spacetime) (restPoint m) ∈ massShell m ∧
     m ≤ time ((L.val : Spacetime →L[ℝ] Spacetime) (restPoint m)) ∧
@@ -524,7 +528,12 @@ the spectral weight of every vacuum-orthogonal state avoids all clocks whose
 proper time is below `m`: on the support, proper time is at least the gap.
 Together with `rest_point_full` (the rest point sits exactly at proper time
 `m`), this identifies the gap as the **minimal proper time on the spectral
-support** — the definitive expression relating the mass gap to time. -/
+support** — what is *proved* is the lower bound on the support plus
+attainment of the value `m` at the rest point; that no *other* support point
+sits on the shell `properTime = m` with positive weight (i.e., that the
+minimum is attained on a single shell the gap exhausts) is the shell-nullity
+datum V2 of `MASS_GAP_EVIDENCE.md` — missing, not refuted. Audit finding E1
+of `TIME_DILATION_SCENARIOS.md` records this precise hedge. -/
 theorem spectral_properTime_above_gap (T : WightmanTheory H Labels) {m : ℝ}
     (hgap : MassGap T m) (ψ : H.carrier)
     (horth : inner ℂ T.fields.vacuum.1 ψ = 0) :

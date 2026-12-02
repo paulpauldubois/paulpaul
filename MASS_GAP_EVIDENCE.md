@@ -549,3 +549,72 @@ list is now complete.
 
 *Committed on branch `yang-mills-migration`; hashes recorded in
 `SOURCES.sha256`.*
+
+---
+
+# Part V — The systematic gap register, and the corrections implemented
+
+This Part was added after a follow-up pass over the *entire* mass-gap corpus
+(`MassGap.lean`, `MassGapProof.md`, `MassGapEvidence.lean`,
+`TimeDilation.lean`, `ChallengeSpec.lean`), with the mandate: identify every
+gap in the existing proofs, refine or refute each, and implement the
+corrections that are implementable.
+
+## §V.1 The complete gap register
+
+| # | Location | Gap (exact statement) | Type | Correction implemented |
+|---|---|---|---|---|
+| G1 | `MassGap.lean`, axiom `wedgeNull_of_rate_of_intertwines` | The axiom's docstring claimed boosts produce "images of arbitrarily small `time`" — **false**: `inf` of image time over boosts is `τ(p) = √q(p)`, not 0 | documentation error | **Fixed** — docstring rewritten per §5.1 (covering reaches the strict part only; shell must be assumed; axiom is equivalent to the gap by `massGap_iff_wedgeNull`) |
+| G2 | `MassGap.lean`, same axiom | The axiom's *mathematical* content is not isolated: how much of it does the boost-covering motivation actually buy? | missing refinement | **Refined** — new theorems `wedge_eq_strictUnion_shell`, `wedgeNull_iff_strictAndShellNull`: the wedge splits *exactly* into the strict part (boost-reachable) and the shell (not reachable); the axiom's content beyond the covering sketch is precisely shell nullity |
+| G3 | `MassGap.lean`, same axiom | V2 (shell nullity) had no formal sufficient condition | missing datum shape | **Formalized** — `shellNull_of_absolutelyContinuous`: absolute continuity of the diagonal measure w.r.t. any shell-null reference measure yields the shell datum; the public API supplies no such measure (no Lebesgue on `Spacetime`, no regularity axiom) |
+| G4 | `MassGapEvidence.lean` (this module) | The shell region lacked a measurability proof (needed for any future measure-theoretic use of V2) | hygiene gap | **Proved** — `measurableSet_shellRegion` (level set of the continuous Minkowski square, intersected with closed cone-half-space) |
+| G5 | `TimeDilation.lean`, `spectral_properTime_above_gap` docstring; `TIME_DILATION_SCENARIOS.md` §4.6 | Overclaim: "minimal proper time on the spectral support, attained — proved and sharp"; proved is a lower bound + attained value at rest; uniqueness of the attaining shell is exactly V2 | overclaim | **Corrected** — docstring hedged in place; `TIME_DILATION_SCENARIOS.md` Appendix C.1 records the corrected statement |
+| G6 | `TIME_DILATION_SCENARIOS.md` §3 (uniqueness) | Uniqueness formally covers only speed-only laws `τ = f(v)·t` | scope imprecision | **Documented** — Appendix C.2 states the scope; no formal change (no rival law is constructible in the API) |
+| G7 | `TIME_DILATION_SCENARIOS.md` cross-references | Wedge analysis referenced as §5 of `MassGapProof.md`; it is §5.1 since `b3b4514`; rate-machinery anchors imprecise | cross-reference imprecision | **Documented** — Appendix C.3 |
+| G8 | `TimeDilation.lean`, `boost_rest_clock` docstring | State-level frame independence asserted in the gloss but unformalized (needs `LorentzIntertwines`) | scope imprecision | **Corrected** — docstring note added; Appendix C.4 |
+| G9 | `MassGap.lean`/`ChallengeSpec.lean` | V3 (uniform rate positivity) not supplied by `JointExistence` | genuine missing datum | **Cannot be corrected here** — it is the extraction target; E3 of Part II defines precisely what must be proved |
+| G10 | Public API | V1 (vacuum atom) absent from the language | genuine missing datum | **Characterized, not closable** — `slabNull_iff_vacuumAtom` shows it is equivalent to the reverse slab half; supplied by genuine Wightman theory, not by the public API |
+
+## §V.2 What the corrections change
+
+* **Nothing is weakened.** Every theorem of the corpus retains its statement
+  and its proof. The corrections are: one false *motivation* replaced by the
+  true one (G1); one overclaim hedged to the provable form (G5); two scope
+  notes added (G6, G8); and four new theorems that *sharpen* the accounting
+  of the single missing node (G2, G3, G4 — `wedge_eq_strictUnion_shell`,
+  `wedgeNull_iff_strictAndShellNull`, `shellNull_of_absolutelyContinuous`,
+  `measurableSet_shellRegion`).
+* **The missing node is now fully dissected.** Before this Part: "one axiom,
+  equivalent to the gap". After: the axiom = strict-part nullity
+  (boost-reachable, per §5.1.2) **+** shell nullity (V2, with its exact
+  sufficient condition isolated as absolute continuity against a shell-null
+  reference measure). The wedge-nullity datum for a state is the conjunction
+  of the two halves, machine-checked
+  (`wedgeNull_iff_strictAndShellNull`).
+* **The remaining open work is exactly three-fold**, unchanged in substance
+  but now precise: V3 (rate positivity from Wilson-loop decay), V2 (shell
+  regularity — absolute continuity), V1 (vacuum atom — spectral simplicity
+  at the origin).
+
+## §V.3 Verification of the corrections
+
+* `MassGap.lean`, `TimeDilation.lean` — recompiled after the docstring
+  corrections: exit 0, no output (documentation-only changes; no theorem
+  touched).
+* `MassGapEvidence.lean` — extended with the seven audit-V declarations and
+  recompiled: exit 0, no output. Axiom audit (round 2) on all seven new
+  declarations:
+
+  ```text
+  'YangMills.measurableSet_shellRegion'            depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.wedge_eq_strictUnion_shell'           depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.strictWedge_disjoint_shell'           depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.strictWedge_sub_lowRegion'            depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.shellRegion_sub_lowRegion'            depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.wedgeNull_iff_strictAndShellNull'     depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.shellNull_of_absolutelyContinuous'    depends on axioms: [propext, Classical.choice, Quot.sound]
+  ```
+
+  The module still declares **no axiom** and contains **no `sorry`**.
+* `TIME_DILATION_SCENARIOS.md` — Appendix C appended; `MASS_GAP_EVIDENCE.md`
+  — this Part appended; all changed files re-hashed in `SOURCES.sha256`.

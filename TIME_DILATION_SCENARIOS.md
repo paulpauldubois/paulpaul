@@ -417,3 +417,66 @@ Only Lean's three standard axioms appear. File hashes are recorded in
   proof technique (`diagonal_pullback` → `lorentz_pullback`) and of the
   missing-datum ledger format (A1–A5 → N1).
 - `PublicTheory.lean`, `ChallengeSpec.lean` — the fixed public language.
+
+---
+
+## Appendix C — Corrections (post-audit)
+
+The logical audit of this document (findings E1–E4, delivered with
+`MASS_GAP_EVIDENCE.md`) identified four defects. They are now corrected. No
+theorem statement changed; what changed is documentation and the precision
+of the claims.
+
+**C.1 (E1 — the attainment overclaim, corrected).** §4.6 and the Verdict
+summary asserted: *"The mass gap is the minimal proper time on the spectral
+support, and it is attained (at rest). Proved and sharp."* What
+`spectral_properTime_above_gap` proves is:
+
+* a **lower bound**: the spectral weight of every vacuum-orthogonal state
+  avoids all clocks of proper time below `m` (the region
+  `{p ∈ cone ∧ properTime p < m ∧ p ≠ 0}` is null); and
+* an **attained value**: the rest point sits exactly at proper time `m`
+  (`rest_point_full`).
+
+What is **not** proved is that the minimum over the support is attained
+*only* on that shell with no further spectral weight — i.e., that no other
+support point sits at `properTime = m` carrying positive weight. That is
+exactly the shell-nullity datum **V2** of `MASS_GAP_EVIDENCE.md` (missing,
+not refuted; see §5.1.2 of `MassGapProof.md` and
+`wedgeNull_iff_strictAndShellNull` in `MassGapEvidence.lean`). The corrected
+statement is: **the gap is a proved lower bound on proper time over the
+spectral support, with the value `m` attained at the rest point; the
+uniqueness of the attaining shell as a spectral statement is the open datum
+V2.** The docstring of `spectral_properTime_above_gap` in `TimeDilation.lean`
+now carries this hedge verbatim.
+
+**C.2 (E2 — the scope of uniqueness, clarified).** The uniqueness theorem
+for the dilation law (§3) refutes every rival law of the form
+`τ = f(v) · t` — the *speed-only* factor family — on the explicit
+moving-clock witness. It does not formalize uniqueness over laws that
+receive additional arguments (direction of motion, field configuration,
+state label): no such law is constructible from the public API's clock
+coordinates alone, but the formal statement covers the speed-only family.
+Readers should not quote §3 as "the dilation law is unique" without this
+qualifier.
+
+**C.3 (E3 — cross-references, corrected).** The references to
+`MassGap.lean`'s rate machinery in §4.6 point to §48 of the underlying
+argument; the corresponding in-repo anchors are
+`slabNull_of_rate`/`slab_null_of_rate` in `MassGap.lean` and
+`MassGapEvidence.lean`, and the wedge analysis is §5.1 (not §5) of
+`MassGapProof.md` since commit `b3b4514`. Appendix B's pointer to "the
+wedge analysis" should be read accordingly.
+
+**C.4 (E4 — the `boost_rest_clock` scope note).** The physical gloss
+attached to `boost_rest_clock` — "the mass gap is invariant; boosted frames
+measure dilated energies" — is, at the *geometric* level, unconditional and
+proved. Its *state-level* counterpart (that the energy–momentum PVM
+conjugates under boosts, making the gap literally frame-independent as a
+statement about spectral measures) would require the missing
+`LorentzIntertwines` datum of `MassGap.lean` and is **not** proved. The
+docstring now carries this note verbatim.
+
+None of these corrections alters any verdict in this document; C.1 sharpens
+one claim from "proved and sharp" to "proved lower bound + attained value +
+open shell datum", which is the honest form.
