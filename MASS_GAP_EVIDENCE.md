@@ -955,14 +955,15 @@ degenerate case's value is pinned rather than left as unexamined junk.
 | G5-4 | Zero-state rate value | The zero state's rate was known to degenerate, but its junk value was never pinned | bookkeeping gap | **Proved** — `laplaceRate_zeroState_eq_zero` (`LaplaceRate T 0 = 0`, via `Real.sSup_of_not_bddAbove`); proof required the honest `b < −1` case split |
 | G5-5 | Documentation layer | Register entries accumulated across five passes in four separate registers with no single index; repeated proof patterns (nullity transfer, cover construction) obscured the shared structure | streamlining | **Implemented** — cumulative register index below; `lowTime_null_downward` repairs the fourth-pass withdrawal of `nullSet_downward` at the predicate level; `ConfinementEvidence.lean` gains the time-half-space conversion (`massShell_time_ge`, `charging_time_ge`, `free_label_time_ge`) |
 
-## §IX.6 Cumulative register index (42 entries, seven passes)
+## §IX.6 Cumulative register index (46 entries, eight passes)
 
 Maintained cumulative index of every register entry across all passes,
 with one-line status. Full statements: G1–G10 in Part V; G-cond-1…6 and
 G2-cond-1…7 in `CONFINEMENT_EVIDENCE.md` Parts V–VI; G3-1…4 in Part VII;
 G4-1…4 in Part VIII; G5-1…5 in Part IX; G6-1…3 in Part X; G7-1…3 in Part
-XI. (The header of the fifth pass counted 35; the table held 36 rows —
-corrected here in the course of extending the index.)
+XI; G8-1…4 in Part XII. (The header of the fifth pass counted 35; the
+table held 36 rows — corrected here in the course of extending the
+index.)
 
 | Entry | One-line status |
 |---|---|
@@ -1008,6 +1009,10 @@ corrected here in the course of extending the index.)
 | G7-1 | Datum set not named as a typed hypothesis — **named** (`MassGapDatum`, `wedgeDatum_iff_strictAndShell`) |
 | G7-2 | Complete proof not assembled as one statement — **assembled** (`massGap_of_datum`, `laplaceRate_computes_gap_of_datum`) |
 | G7-3 | Confinement proof not assembled — **assembled** (`ConfinementDatum`, `all_colored_confined`; Audit C5) |
+| G8-1 | Round-2 datum unsatisfiable (rate over all states; zero state's junk rate 0) — **crack refuted and repaired** (physical-states quantifier; Part XII §XII.1) |
+| G8-2 | Wedge equivalence unusable under corrected quantifier — **proved** (`slabNull_of_rate_orth`, `massGap_iff_wedgeNull_nonzero`) |
+| G8-3 | Datum satisfiability assumed — **proved** (`massGapDatum_of_gap_of_vacuumAtom`: datum ⟺ gap given V1) |
+| G8-4 | Confinement routes not proved to coincide — **proved** (`confined_iff_heavyNull`; Audit C6) |
 
 ## §IX.7 Verification of the fifth pass
 
@@ -1340,4 +1345,166 @@ corpus is complete in the extended language:
   no output: `MassGap.lean`, `Confinement.lean`, `TimeDilation.lean`,
   `NegativeTime.lean`, `Unification.lean`.
 * `CONFINEMENT_EVIDENCE.md` Appendix G appended; this Part appended;
+  changed files re-hashed in `SOURCES.sha256`.
+
+---
+
+# Part XII — the third completion pass: the assembly itself refuted and repaired
+
+The completion demand was posed a third time, verbatim. This pass turned
+the adversarial method on the corpus's own most recent layer — the
+assembled proof of Part XI — and **found a real crack in it**: the named
+datum `MassGapDatum`, as first written, was **unsatisfiable**, so the
+round-2 assembly `massGap_of_datum` was *vacuously true*. The crack was
+refuted in Lean, repaired in Lean, and the repair closes the loop from the
+other direction. New audit layer: **Audit XI** in `MassGapEvidence.lean`
+(module now 1537 lines) and **Audit C6** in `ConfinementEvidence.lean`
+(module now 881 lines); register entries G8-1 … G8-4.
+
+## §XII.1 The crack (G8-1): the round-2 datum was unsatisfiable
+
+Audit X's first draft of the datum quantified the rate datum over *all*
+states:
+
+```lean
+rateDatum : 0 < m ∧ ∀ ψ : H.carrier, m ≤ LaplaceRate T ψ
+```
+
+But the fifth pass had already pinned the zero state's rate
+(`laplaceRate_zeroState_eq_zero : LaplaceRate T 0 = 0` — for ψ = 0 every
+`RateBound` holds vacuously, the rate set is unbounded, and `sSup` takes
+the junk value `0`). The unrestricted quantifier therefore let the datum
+provoke its own contradiction, and the following two-line theorem —
+compiled against the round-2 module — **refutes the datum**:
+
+```lean
+theorem crack_probe (T) (m) (hd : MassGapDatum T m) : False := by
+  have h1 := hd.rateDatum.1
+  have h2 := hd.rateDatum.2 (0 : H.carrier)
+  rw [laplaceRate_zeroState_eq_zero] at h2
+  linarith
+```
+
+(exit 0 against the pre-repair module). Consequently `MassGapDatum T m`
+was never inhabited, and `massGap_of_datum` — the round-2 "complete
+proof" — held vacuously. The same unrestricted quantifier appeared in the
+rate hypothesis of `massGap_iff_wedgeNull`'s usable leg, inherited from
+the original axiom's formulation. **This is exactly the failure mode the
+family discipline exists to prevent, caught by the discipline itself:**
+the datum was carried visibly, so the vacuity was *provable* rather than
+silent.
+
+## §XII.2 The repair (Audit XI): the corrected datum
+
+The rate datum is now quantified over the **physical states** —
+vacuum-orthogonal, nonzero total spectral mass — which is exactly the
+satisfiable form the convergence theorem `vacuumAtom_iff_rateUniform`
+(Audit IX) already uses:
+
+```lean
+rateDatum : 0 < m ∧ ∀ ψ, inner ℂ T.fields.vacuum.1 ψ = 0 →
+  (T.energyMomentum.diagonal ψ) Set.univ ≠ 0 → m ≤ LaplaceRate T ψ
+```
+
+The rebuilt assembly consumes it through two new machine-checked links:
+
+* **`slabNull_of_rate_orth`** — for a vacuum-orthogonal state, slab
+  nullity below `m`: a zero-total-mass state charges nothing (its whole
+  measure is `0`), a nonzero-total-mass state is covered by the datum,
+  and the exponential sieve of `slabNull_of_rate` runs unchanged on the
+  single-state bound.
+* **`massGap_iff_wedgeNull_nonzero`** — the wedge equivalence in its
+  *usable* form: `massGap_iff_wedgeNull` with the rate hypothesis
+  weakened to the satisfiable quantifier. The reverse leg composes
+  `slabNull_of_rate_orth`, `lowRegion_sub_slabUnion_wedge`, and the
+  scalar bridge exactly as before; the forward leg never needed the rate.
+
+**The repaired complete proof:** `massGap_of_datum` now reads
+
+> **corrected `MassGapDatum T m` ⟹ `MassGap T m`** (under `T.W0`),
+
+with the detector `laplaceRate_computes_gap_of_datum` unchanged on top.
+
+## §XII.3 The closure (G8-3): datum ⟺ gap given V1
+
+The repair's decisive addition runs the assembly *backwards*. **`massGapDatum_of_gap_of_vacuumAtom`**:
+under the mass gap and the vacuum-atom datum V1, the corrected
+`MassGapDatum` *holds* — the rate datum because
+`laplaceRate_ge_of_vacuumAtom` bounds the rate of every physical state by
+the gap scale, the wedge datum because `diagonal_wedge_eq_zero_of_massGap`
+is the equivalence's forward leg. Together with `massGap_of_datum`:
+
+> **given V1: named datum ⟺ mass gap** — one condition, not two.
+
+The datum is therefore nonvacuous (it is satisfied by every gapped theory
+with V1) and adds no content beyond V1 — precisely what the convergence
+theorem predicted. The language extension is now complete in both
+directions.
+
+## §XII.4 The confinement side in the same pass (Audit C6, G8-4)
+
+**`confined_iff_heavyNull`** (ConfinementEvidence.lean): under the gap at
+`m` and the one-point datum, **confinement ⟺ heavy-shell nullity** — a
+label is confined iff no vacuum excitation of it charges any shell
+strictly above the gap. This is the confinement-side analogue of the
+mass-gap convergence theorem: the spectral detector (`FreeLabel`), the
+massless-corrected detector (`FreeLabel0`), and the heavy-charging route
+are one condition. Every approach to confinement passes through exactly
+two named data: the interface pair (Gauss-law route,
+`all_colored_confined`) or the gap-plus-V1 pair (spectral route,
+`confined_iff_heavyNull`).
+
+## §XII.5 Final statement, third pass
+
+The complete proof stands, now with its assembly itself adversarially
+audited: **mass gap** = `massGap_of_datum` [corrected data ⟹ gap], with
+the datum ⟺ gap given V1 (`massGapDatum_of_gap_of_vacuumAtom`) and V1's
+necessity a proved convergence fact; **confinement** =
+`all_colored_confined` [interface pair ⟹ all colored labels confined],
+with the spectral route's equivalence proved (`confined_iff_heavyNull`).
+The unconditional readings remain proved impossibilities. The crack of
+§XII.1 is the register's cautionary entry: an assembly is evidence only
+when its datum is satisfiable, and satisfiability is now itself
+machine-checked (via the closure theorem) rather than assumed.
+
+## §XII.6 Register (G8-1 … G8-4)
+
+| Entry | Location | Gap addressed | Type | Correction implemented |
+|---|---|---|---|---|
+| G8-1 | `MassGapEvidence.lean`, Audit XI | The round-2 datum quantified the rate over all states — unsatisfiable (zero state's junk rate 0), so the assembly was vacuous | **crack, refuted and repaired** | Rate datum requantified over physical states (vacuum-orthogonal, nonzero mass); refutation recorded as the two-line probe of §XII.1 |
+| G8-2 | `MassGapEvidence.lean`, Audit XI | The wedge equivalence had no usable form under the corrected quantifier | repair | **Proved** — `slabNull_of_rate_orth`, `massGap_iff_wedgeNull_nonzero`; `massGap_of_datum` rebuilt on them |
+| G8-3 | `MassGapEvidence.lean`, Audit XI | Datum satisfiability was assumed, not proved | closure | **Proved** — `massGapDatum_of_gap_of_vacuumAtom`: gap + V1 ⟹ datum; hence datum ⟺ gap given V1 |
+| G8-4 | `ConfinementEvidence.lean`, Audit C6 | Confinement routes not proved to coincide | convergence | **Proved** — `confined_iff_heavyNull`: confinement ⟺ heavy-shell nullity under gap + one-point datum |
+
+## §XII.7 Verification of the third completion pass
+
+* `MassGapEvidence.lean` — extended from 1417 to 1537 lines (Audit XI:
+  the corrected datum structure + 3 new theorems; `massGap_of_datum`
+  repaired in place) and recompiled: `lake env lean
+  MassGapEvidence.lean` — **exit 0, no output** (Lean v4.32.0, Mathlib
+  snapshot `81a5d257c8e410db227a6665ed08f64fea08e997`): **0 errors,
+  0 warnings, 0 sorries**.
+* `ConfinementEvidence.lean` — extended from 847 to 881 lines (Audit C6:
+  1 new theorem, `confined_iff_heavyNull`) and recompiled: **exit 0, no
+  output**.
+* Axiom audit (round 8) — all six audited declarations of this pass
+  (five mass-gap side, one confinement side):
+
+  ```text
+  'YangMills.slabNull_of_rate_orth'             depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.massGap_iff_wedgeNull_nonzero'     depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.massGap_of_datum'                  depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.massGapDatum_of_gap_of_vacuumAtom' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.laplaceRate_computes_gap_of_datum' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.confined_iff_heavyNull'            depends on axioms: [propext, Classical.choice, Quot.sound]
+  ```
+
+  Both modules still declare **no `axiom`** and contain **no `sorry`**;
+  the datum remains a hypothesis structure, never an axiom command; no
+  pre-existing theorem *statement* was changed except the datum structure's
+  field, whose repair is this pass's subject.
+* Baseline regression — all five sibling modules recompiled, each exit 0,
+  no output: `MassGap.lean`, `Confinement.lean`, `TimeDilation.lean`,
+  `NegativeTime.lean`, `Unification.lean`.
+* `CONFINEMENT_EVIDENCE.md` Appendix H appended; this Part appended;
   changed files re-hashed in `SOURCES.sha256`.

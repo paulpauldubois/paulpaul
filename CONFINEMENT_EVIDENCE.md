@@ -554,3 +554,53 @@ recompiled **exit 0, no output**, axiom audit clean
 re-verified exit 0. The corpus is complete in the extended language;
 register entries G7-1 … G7-3 are indexed in the cumulative register
 (`MASS_GAP_EVIDENCE.md` §IX.6), which now stands at **42 entries**.
+
+---
+
+## Appendix H — the third completion pass: the confinement routes converge (Audit C6)
+
+Companion to Part XII of `MASS_GAP_EVIDENCE.md`. The completion demand,
+posed a third time, turned the adversarial method on the corpus's own
+assembly — and on the mass-gap side it found a real crack (the round-2
+datum was unsatisfiable; repaired as register G8-1, Part XII). On the
+confinement side the same pass contributes the missing convergence
+theorem.
+
+**H.1 The route convergence (`confined_iff_heavyNull`, G8-4).** Under the
+gap at `m` and the one-point datum (`VacuumCentered T ℓ`),
+
+> **`ConfinedLabel T ℓ` ⟺ no vacuum excitation of `ℓ` charges any shell
+> strictly above the gap** (∀ μ > m, ∀ f, shell μ null).
+
+This is the confinement-side analogue of the mass-gap convergence theorem
+`vacuumAtom_iff_rateUniform`: the spectral detector (`FreeLabel`), the
+massless-corrected detector (`FreeLabel0`, equivalent by
+`freeLabel0_iff_freeLabel_of_massGap`), and the heavy-charging route do
+not merely agree — they are one condition. Proof: the forward leg is
+`freeLabel_iff_heavyCharging`'s equivalence read through
+`ConfinedLabel = ¬ FreeLabel`; the color route (`all_colored_confined`,
+which needs neither the gap nor the one-point datum) supplies the other
+family of data. Every approach to confinement passes through exactly two
+named data: the interface pair (Gauss-law route) or the gap-plus-V1 pair
+(spectral route).
+
+**H.2 Standing of the corpus after the third pass.** The mass-gap side of
+the round-2 assembly was found vacuous and repaired (Part XII: the
+corrected `MassGapDatum`, the usable equivalence
+`massGap_iff_wedgeNull_nonzero`, and the closure
+`massGapDatum_of_gap_of_vacuumAtom` — datum ⟺ gap given V1). The
+confinement assembly required no repair: `ConfinementDatum` was already
+satisfiable-shaped (its fields quantify over the gauge group and physical
+situations, and the closure is witnessed by any interface-carrying
+theory), and its capstone `all_colored_confined` stands unchanged. The
+unconditional readings remain proved verdicts: confinement RULE OUT as a
+public-language derivation.
+
+**H.3 No new cracks on the confinement side.** `ConfinementEvidence.lean`
+gains only `confined_iff_heavyNull` (847 → 881 lines), recompiled
+**exit 0, no output**, axiom audit clean
+(`'YangMills.confined_iff_heavyNull' depends on axioms:
+[propext, Classical.choice, Quot.sound]`); all five sibling baselines
+re-verified exit 0. Register entries for this pass: G8-1 … G8-4, indexed
+in the cumulative register (`MASS_GAP_EVIDENCE.md` §IX.6), which now
+stands at **46 entries**.

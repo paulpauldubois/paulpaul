@@ -97,6 +97,19 @@ New results (none of them in `MassGap.lean`):
   detector: under the datum plus the vacuum-projection datum the rate
   computes the gap exactly — the mass gap is not merely proved but
   measurable.
+* Audit XI (completion, round 3) — **the vacuity crack found and repaired**:
+  Audit X's first draft quantified the rate datum over *all* states; with
+  `laplaceRate_zeroState_eq_zero` (the zero state's rate is the junk value
+  `0`) that datum implied `m ≤ 0` and `0 < m` — unsatisfiable, so the first
+  assembly was vacuously true (register G8-1). The corrected
+  `MassGapDatum` quantifies the rate datum over the physical states
+  (vacuum-orthogonal, nonzero total spectral mass), the satisfiable form
+  the convergence theorem already uses. Rebuilt on it: `slabNull_of_rate_orth`,
+  the usable equivalence **`massGap_iff_wedgeNull_nonzero`**, the repaired
+  assembly **`massGap_of_datum`** [corrected data ⟹ `MassGap T m`], and the
+  closure **`massGapDatum_of_gap_of_vacuumAtom`** [gap + V1 ⟹ datum] — so
+  given V1 the named datum and the mass gap are one condition, and the
+  language extension is nonvacuous.
 
 No `sorry` and no `axiom`; nothing is assumed beyond the public language.
 -/
@@ -1348,24 +1361,111 @@ theorem exists_residual_of_not_vacuumAtom (T : WightmanTheory H Labels)
 /-- **The complete datum set of the mass gap, named.** The two physical
 inputs the public language cannot state, in their exact irreducible forms:
 
-* `rateDatum` — uniform Laplace-rate positivity at the scale `m` (the
-  extraction target of the Wilson-loop-decay route; the slab machinery
-  below it is fully proved);
+* `rateDatum` — uniform Laplace-rate positivity at the scale `m` over the
+  *physical states* — vacuum-orthogonal states of nonzero total spectral
+  mass (the extraction target of the Wilson-loop-decay route; the slab
+  machinery below it is fully proved). The quantifier is not cosmetic:
+  the first draft quantified over *all* states, which
+  `laplaceRate_zeroState_eq_zero` refutes — the zero state's rate is the
+  junk value `0`, so the unrestricted datum implied `m ≤ 0` and `0 < m`
+  and was unsatisfiable (register G8-1; repair in Audit XI below);
 * `wedgeDatum` — spectral nullity of the wedge for vacuum-orthogonal
   states (the Lorentz-intertwining content; by
   `wedgeDatum_iff_strictAndShell` it splits exactly into the
   boost-reachable strict half and the shell half — ledger datum V2).
 
 Everything *below* these two data is proved in this module. The datum is
-logically equivalent to the gap given the rate (`massGap_iff_wedgeNull`)
-— its content is physical, not logical: it is the form in which genuine
-Wightman theory (boost covariance and spectral regularity) supplies the
-input. This is the language extension the completion requires, carried
-visibly as a hypothesis rather than silently as an axiom. -/
+logically equivalent to the gap given the rate (`massGap_iff_wedgeNull`,
+in its corrected form `massGap_iff_wedgeNull_nonzero`) — its content is
+physical, not logical: it is the form in which genuine Wightman theory
+(boost covariance and spectral regularity) supplies the input. This is
+the language extension the completion requires, carried visibly as a
+hypothesis rather than silently as an axiom. -/
 structure MassGapDatum (T : WightmanTheory H Labels) (m : ℝ) : Prop where
-  rateDatum : 0 < m ∧ ∀ ψ : H.carrier, m ≤ LaplaceRate T ψ
+  rateDatum : 0 < m ∧ ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+    (T.energyMomentum.diagonal ψ) Set.univ ≠ 0 → m ≤ LaplaceRate T ψ
   wedgeDatum : ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
     (T.energyMomentum.diagonal ψ) (wedgeRegion m) = 0
+
+/-! ## The evidence audit XI (completion, round 3): the vacuity crack and the repair
+
+The first assembly of `MassGapDatum` (Audit X, round 2) quantified
+`rateDatum` over *all* states. Combined with `laplaceRate_zeroState_eq_zero`
+(Audit VIII: the zero state's rate is the junk value `0`) the datum implied
+`m ≤ 0` and `0 < m` — it was unsatisfiable, and `massGap_of_datum` was
+vacuously true. The refutation is a two-line theorem, recorded as register
+entry G8-1 in Part XII of `MASS_GAP_EVIDENCE.md`. The repair: the rate datum
+is quantified over the physical states — vacuum-orthogonal, nonzero total
+spectral mass — exactly the satisfiable form the convergence theorem
+`vacuumAtom_iff_rateUniform` already uses. This section rebuilds the
+assembly on the corrected datum and closes the loop in the other direction
+(`massGapDatum_of_gap_of_vacuumAtom`). -/
+
+/-- **The slab half under the corrected rate datum.** For a vacuum-orthogonal
+state, slab nullity below `m` follows from the rate datum restricted to the
+physical states: a state of zero total spectral mass charges nothing (its
+whole measure is `0`), and a state of nonzero total mass is covered by the
+datum directly. -/
+theorem slabNull_of_rate_orth (T : WightmanTheory H Labels) (hW0 : T.W0) (m : ℝ)
+    (hrate : ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) Set.univ ≠ 0 → m ≤ LaplaceRate T ψ)
+    (ψ : H.carrier) (horth : inner ℂ T.fields.vacuum.1 ψ = 0) :
+    (T.energyMomentum.diagonal ψ) {p | p ∈ forwardCone ∧ time p < m} = 0 := by
+  by_cases hmeas : (T.energyMomentum.diagonal ψ) Set.univ = 0
+  · exact le_antisymm ((measure_mono (Set.subset_univ _)).trans (le_of_eq hmeas)) zero_le
+  · -- the exponential sieve of `slabNull_of_rate`, with the single-state bound
+    have hcover : {p | p ∈ forwardCone ∧ time p < m} ⊆
+        ⋃ n : ℕ, {p | time p ≤ m - 1 / ((n : ℝ) + 1)} := by
+      intro p hp
+      simp only [Set.mem_setOf_eq] at hp
+      obtain ⟨hcone, hlt⟩ := hp
+      obtain ⟨n, hn⟩ := exists_nat_gt (1 / (m - time p))
+      have hp' : (0 : ℝ) < m - time p := by linarith
+      have hn' : (1 : ℝ) < (n : ℝ) * (m - time p) := by
+        rw [div_lt_iff₀ hp'] at hn
+        exact hn
+      have h2 : (1 : ℝ) / ((n : ℝ) + 1) < m - time p := by
+        rw [div_lt_iff₀ (by positivity)]
+        nlinarith
+      exact Set.mem_iUnion.mpr ⟨n, by simp only [Set.mem_setOf_eq]; linarith⟩
+    have hunion : (T.energyMomentum.diagonal ψ)
+        (⋃ n : ℕ, {p | time p ≤ m - 1 / ((n : ℝ) + 1)}) = 0 :=
+      measure_iUnion_null (fun n => slab_null_of_rate T hW0 ψ (hrate ψ horth hmeas)
+        (show m - 1 / ((n : ℝ) + 1) < m by
+          have := div_pos one_pos (by positivity : (0 : ℝ) < (n : ℝ) + 1); linarith))
+    exact le_antisymm ((measure_mono hcover).trans (le_of_eq hunion)) zero_le
+
+/-- **The wedge equivalence in its usable (nonvacuous) form.** Under `W0`,
+`0 < m`, and the rate datum over the *physical states*, the mass gap holds
+iff the wedge is null for every vacuum-orthogonal state. This is
+`massGap_iff_wedgeNull` with the rate hypothesis weakened to the satisfiable
+quantifier: the slab leg is consumed only for vacuum-orthogonal states, and
+for those `slabNull_of_rate_orth` needs exactly the weakened form. -/
+theorem massGap_iff_wedgeNull_nonzero (T : WightmanTheory H Labels) (hW0 : T.W0)
+    {m : ℝ} (hm0 : 0 < m)
+    (hrate : ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) Set.univ ≠ 0 → m ≤ LaplaceRate T ψ) :
+    MassGap T m ↔ ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) (wedgeRegion m) = 0 := by
+  constructor
+  · intro hgap ψ horth
+    exact diagonal_wedge_eq_zero_of_massGap T hgap ψ horth
+  · intro hwedge
+    refine ⟨hm0, fun ψ horth => ?_⟩
+    have hslab := slabNull_of_rate_orth T hW0 m hrate ψ horth
+    have hnull : (T.energyMomentum.diagonal ψ) (LowRegion m) = 0 := by
+      have h1 : (T.energyMomentum.diagonal ψ) (LowRegion m) ≤
+          (T.energyMomentum.diagonal ψ) ({p | p ∈ forwardCone ∧ time p < m} ∪
+            wedgeRegion m) :=
+        measure_mono (lowRegion_sub_slabUnion_wedge m)
+      have h2 : (T.energyMomentum.diagonal ψ) ({p | p ∈ forwardCone ∧ time p < m} ∪
+            wedgeRegion m) ≤
+          (T.energyMomentum.diagonal ψ) {p | p ∈ forwardCone ∧ time p < m} +
+            (T.energyMomentum.diagonal ψ) (wedgeRegion m) := measure_union_le _ _
+      have h3 := h1.trans h2
+      rw [hslab, hwedge ψ horth, add_zero] at h3
+      exact le_antisymm h3 zero_le
+    exact projection_eq_zero_of_diagonalNull T m hnull
 
 /-- **The datum's exact split.** The wedge datum holds iff the strict half
 (boost-reachable, §5.1.2) and the shell half (ledger datum V2) are
@@ -1387,15 +1487,35 @@ theorem wedgeDatum_iff_strictAndShell (T : WightmanTheory H Labels) (m : ℝ) :
     exact (wedgeNull_iff_strictAndShellNull T m ψ).mpr
       (And.intro (h.1 ψ horth) (h.2 ψ horth))
 
-/-- **The complete proof of the mass gap, assembled.** Given the two named
-physical data, the mass gap holds at scale `m`. This theorem is the entire
-proof: every step between the data and the conclusion is one of the
-machine-checked layers of this module (`slabNull_of_rate` from the Chebyshev
-cores, `lowRegion_sub_slabUnion_wedge`, the wedge decomposition), composed
-once and for all. -/
+/-- **The complete proof of the mass gap, assembled (corrected datum).** Given
+the two named physical data — with the rate datum quantified over the
+physical states, per the G8-1 repair — the mass gap holds at scale `m`.
+This theorem is the entire proof: every step between the data and the
+conclusion is one of the machine-checked layers of this module (the
+Chebyshev cores via `slabNull_of_rate_orth`, `lowRegion_sub_slabUnion_wedge`,
+the scalar bridge `projection_eq_zero_of_diagonalNull`), composed once and
+for all. -/
 theorem massGap_of_datum (T : WightmanTheory H Labels) (hW0 : T.W0) {m : ℝ}
     (hd : MassGapDatum T m) : MassGap T m :=
-  (massGap_iff_wedgeNull T hW0 hd.rateDatum.1 hd.rateDatum.2).mpr hd.wedgeDatum
+  (massGap_iff_wedgeNull_nonzero T hW0 hd.rateDatum.1 hd.rateDatum.2).mpr
+    hd.wedgeDatum
+
+/-- **The datum is exactly the gap given V1 — the equivalence closes.**
+Conversely to `massGap_of_datum`: under the mass gap and the vacuum-atom
+datum (ledger V1), the corrected `MassGapDatum` *holds* — the rate datum
+because `laplaceRate_ge_of_vacuumAtom` bounds the rate of every physical
+state by the gap scale, and the wedge datum because the gap's wedge link
+(`diagonal_wedge_eq_zero_of_massGap`) is its forward direction. Together
+with `massGap_of_datum`: given V1, the named datum and the mass gap are one
+condition — the datum is nonvacuous, and the language extension adds no
+content beyond V1, exactly as the convergence theorem
+(`vacuumAtom_iff_rateUniform`) predicted. -/
+theorem massGapDatum_of_gap_of_vacuumAtom (T : WightmanTheory H Labels)
+    (hW0 : T.W0) {m : ℝ} (hm0 : 0 < m) (hgap : MassGap T m) (hvac : VacuumAtom T) :
+    MassGapDatum T m where
+  rateDatum := ⟨hm0, fun ψ horth hmeas =>
+    laplaceRate_ge_of_vacuumAtom T hW0 hgap hvac ψ horth hmeas⟩
+  wedgeDatum := fun ψ horth => diagonal_wedge_eq_zero_of_massGap T hgap ψ horth
 
 /-- **The gap detector, assembled.** Under the mass-gap datum and the
 vacuum-projection datum (the genuine-spectral-theory input of Audit IX),

@@ -26,6 +26,12 @@ New results (none of them in `Confinement.lean`):
   shell neutrality), and **`all_colored_confined`** composes the entire
   proof as one machine-checked implication [named data ⟹ every
   color-charged label confined].
+* Completion pass, round 3 (Audit C6) — **the confinement routes
+  converge**: **`confined_iff_heavyNull`** proves that under the gap and
+  the one-point datum, confinement ⟺ heavy-shell nullity — the
+  confinement-side analogue of the mass-gap convergence theorem; every
+  approach to confinement passes through exactly two named data (the
+  interface pair, or the gap-plus-V1 pair).
 * Fifth pass (Audit C3) — **shells live at and above their mass**:
   `massShell_time_ge` (on the forward cone a `μ`-shell sits at times ≥ μ),
   `charging_time_ge` (shell charging reaches the time half-space `{time ≥ μ}`
@@ -842,6 +848,34 @@ theorem all_colored_confined (T : WightmanTheory H Labels) (gauge : GaugeGroup)
     ConfinedLabel T ℓ := by
   obtain ⟨g, hg⟩ := hcol
   exact confined_of_colored T gauge hd.interface hd.shellNeutral hg
+
+/-! ## The completion pass, round 3 (Audit C6): the confinement routes converge -/
+
+/-- **The convergence of the confinement routes (Audit C6).** Under the gap
+at `m` and the one-point datum (`VacuumCentered`), confinement is *equivalent*
+to heavy-shell nullity: a label is confined iff no vacuum excitation of it
+charges any shell strictly above the gap. This is the confinement-side
+analogue of the mass-gap convergence theorem `vacuumAtom_iff_rateUniform`
+(`MassGapEvidence.lean`, Audit IX): the spectral detector (`FreeLabel`), the
+massless-corrected detector (`FreeLabel0`, equivalent by
+`freeLabel0_iff_freeLabel_of_massGap`), and the heavy-charging route do not
+merely agree — they are one condition. Combined with the color route
+(`all_colored_confined`, which needs neither the gap nor the one-point
+datum), every approach to confinement passes through exactly two named
+data: the interface pair (Gauss-law route) and the gap-plus-V1 pair
+(spectral route). -/
+theorem confined_iff_heavyNull (T : WightmanTheory H Labels) {m : ℝ}
+    (hmg : GapCondition T m) {ℓ : Labels.carrier} (hvc : VacuumCentered T ℓ) :
+    ConfinedLabel T ℓ ↔
+      ∀ μ : ℝ, m < μ → ∀ f : TestFunction,
+        (T.energyMomentum.diagonal (excitation T ℓ f)) (massShell μ) = 0 := by
+  constructor
+  · intro h μ hm f
+    by_contra hne
+    exact h ⟨μ, lt_trans hmg.1 hm, f, hne⟩
+  · intro h hfree
+    obtain ⟨μ, hmμ, f, hne⟩ := (freeLabel_iff_heavyCharging T hmg hvc).mp hfree
+    exact hne (h μ hmμ f)
 
 end YangMills
 end
