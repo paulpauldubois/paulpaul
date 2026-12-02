@@ -50,6 +50,18 @@ New results (none of them in `MassGap.lean`):
   `laplaceRate_ge_of_vacuumAtom`, and `laplaceRate_eq_of_vacuumAtom` (the
   rate computes the gap exactly when spectral weight comes arbitrarily close
   above it).
+* Audit VII (fourth pass) — **the rate characterized unconditionally**:
+  `laplaceRate_eq_nullSup` proves `LaplaceRate T ψ = sSup {m | 0 ≤ m ∧
+  μ{time < m} = 0}` for every state with nonzero total spectral mass — no
+  gap, no atom — so the rate is the essential infimum of the spectral time
+  support, an intrinsic quantity of the state and not an artifact of the
+  uniform quantifier in `RateBound`. Supporting: `lowTime0_null`,
+  `lowTime_null_of_mem_rateSet` (rate membership ⟹ strict-slab nullity, no
+  `W0`), `nullSet_bddAbove`, `nullSup_lowTime_null`,
+  `laplaceRate_nonneg`; and the edge-case exhibition `diagonal_zeroState`,
+  `rateBound_zeroState` (the zero state's diagonal measure vanishes
+  identically and admits every rate bound — the hypothesis `(diagonal ψ)
+  univ ≠ 0` in Audit VI is necessary, machine-checked).
 
 No `sorry` and no `axiom`; nothing is assumed beyond the public language.
 -/
@@ -901,6 +913,194 @@ theorem laplaceRate_eq_of_vacuumAtom (T : WightmanTheory H Labels) (hW0 : T.W0)
     exact hclose _ hmid (le_antisymm (hsub'.trans h0.le) zero_le)
   have hcap := rate_le_of_lowTime_mass T hW0 ψ hne2
   linarith
+
+/-! ## The evidence audit VII (fourth pass): the rate characterized unconditionally -/
+
+/-- The negative time half-space is spectrally dead for every state — the
+cone-support consequence (`W0.positiveEnergy`) at the boundary `t = 0`. -/
+theorem lowTime0_null (T : WightmanTheory H Labels) (hW0 : T.W0) (ψ : H.carrier) :
+    (T.energyMomentum.diagonal ψ) {p | time p < 0} = 0 := by
+  have hsub : {p | time p < 0} ⊆ Set.compl forwardCone := by
+    intro p hp hc
+    simp only [forwardCone, Set.mem_setOf_eq] at hc
+    have hnorm := norm_nonneg (spatial p)
+    simp only [Set.mem_setOf_eq] at hp
+    linarith
+  exact le_antisymm ((measure_mono hsub).trans (le_of_eq (diagonal_le_cone T hW0 ψ))) zero_le
+
+/-- **Any rate bound makes the strict slab below it null.** A member `a` of
+the rate set forces `{time < a}` to carry no spectral weight: the slabs
+`{time ≤ a - 1/(n+1)}` are null by `rateBound_slab_null`, and their union is
+exactly the strict slab. This needs no `W0` — it is the exact converse
+companion of `rateBound_of_lowTimeNull`. -/
+theorem lowTime_null_of_mem_rateSet (T : WightmanTheory H Labels) (ψ : H.carrier)
+    {a : ℝ} (ha : RateBound T ψ a) :
+    (T.energyMomentum.diagonal ψ) {p | time p < a} = 0 := by
+  have hcover : {p | time p < a} = ⋃ n : ℕ, {p | time p ≤ a - 1 / ((n : ℝ) + 1)} := by
+    ext p
+    simp only [Set.mem_setOf_eq, Set.mem_iUnion]
+    constructor
+    · intro hlt
+      have hpos : 0 < a - time p := by linarith
+      obtain ⟨n, hn⟩ := exists_nat_gt (1 / (a - time p))
+      have hn' : (1 : ℝ) / ((n : ℝ) + 1) < a - time p := by
+        rw [div_lt_iff₀ (by positivity : (0 : ℝ) < a - time p)] at hn
+        have h2 : (1 : ℝ) < (a - time p) * ((n : ℝ) + 1) := by nlinarith
+        rw [div_lt_iff₀ (by positivity : (0 : ℝ) < (n : ℝ) + 1)]
+        exact h2
+      refine ⟨n, ?_⟩
+      linarith
+    · intro hn
+      obtain ⟨n, hn⟩ := hn
+      have h1 : (0 : ℝ) < 1 / ((n : ℝ) + 1) := by positivity
+      linarith
+  have hall : ∀ n : ℕ, (T.energyMomentum.diagonal ψ) {p | time p ≤ a - 1 / ((n : ℝ) + 1)} = 0 :=
+    fun n => rateBound_slab_null T ψ ha (show a - 1 / ((n : ℝ) + 1) < a by
+      have h1 : (0 : ℝ) < 1 / ((n : ℝ) + 1) := by positivity
+      linarith)
+  rw [hcover]
+  exact measure_iUnion_null hall
+
+/-- The null-slab set is bounded above whenever the total spectral mass is
+nonzero: a slab of positive mass at `m₁` excludes every threshold at or
+beyond `m₁`. -/
+theorem nullSet_bddAbove (T : WightmanTheory H Labels) (ψ : H.carrier)
+    (hmeas : (T.energyMomentum.diagonal ψ) Set.univ ≠ 0) :
+    BddAbove {m : ℝ | 0 ≤ m ∧ (T.energyMomentum.diagonal ψ) {p | time p < m} = 0} := by
+  obtain ⟨m₁, hm₁⟩ := exists_lowTime_of_nonzero T ψ hmeas
+  refine ⟨m₁, fun m hm => ?_⟩
+  by_contra hgt
+  have hsub : {p | time p < m₁} ⊆ {p | time p < m} := by
+    intro p hp
+    simp only [Set.mem_setOf_eq] at hp ⊢
+    exact lt_trans hp (lt_of_not_ge hgt)
+  exact hm₁ (le_antisymm ((measure_mono hsub).trans hm.2.le) zero_le)
+
+/-- **The null-slab supremum is itself a null threshold.** For the set
+`N = {m | 0 ≤ m ∧ μ{time < m} = 0}` (nonempty by cone support, bounded by
+nonzero total mass), the point `m* = sSup N` satisfies `μ{time < m*} = 0`:
+the strict slab below `m*` is the union of the slabs below `m* - 1/(n+1)`,
+each dominated by a null member of `N` strictly above it (supremum
+approximation). -/
+theorem nullSup_lowTime_null (T : WightmanTheory H Labels) (hW0 : T.W0) (ψ : H.carrier)
+    (hmeas : (T.energyMomentum.diagonal ψ) Set.univ ≠ 0) :
+    (T.energyMomentum.diagonal ψ)
+      {p | time p < sSup {m : ℝ | 0 ≤ m ∧ (T.energyMomentum.diagonal ψ) {p | time p < m} = 0}} = 0 := by
+  have hne : {m : ℝ | 0 ≤ m ∧ (T.energyMomentum.diagonal ψ) {p | time p < m} = 0}.Nonempty :=
+    ⟨0, le_refl 0, lowTime0_null T hW0 ψ⟩
+  have hbdd := nullSet_bddAbove T ψ hmeas
+  have hcover : {p : Spacetime |
+      time p < sSup {m : ℝ | 0 ≤ m ∧ (T.energyMomentum.diagonal ψ) {p | time p < m} = 0}} =
+      ⋃ n : ℕ, {p | time p < sSup {m : ℝ | 0 ≤ m ∧ (T.energyMomentum.diagonal ψ) {p | time p < m} = 0} -
+        1 / ((n : ℝ) + 1)} := by
+    ext p
+    simp only [Set.mem_setOf_eq, Set.mem_iUnion]
+    constructor
+    · intro hlt
+      have hpos : 0 < sSup {m : ℝ | 0 ≤ m ∧ (T.energyMomentum.diagonal ψ) {p | time p < m} = 0} -
+          time p := by linarith
+      obtain ⟨n, hn⟩ := exists_nat_gt
+        (1 / (sSup {m : ℝ | 0 ≤ m ∧ (T.energyMomentum.diagonal ψ) {p | time p < m} = 0} - time p))
+      have hn' : (1 : ℝ) / ((n : ℝ) + 1) <
+          sSup {m : ℝ | 0 ≤ m ∧ (T.energyMomentum.diagonal ψ) {p | time p < m} = 0} - time p := by
+        rw [div_lt_iff₀ (by positivity : (0 : ℝ) <
+          sSup {m : ℝ | 0 ≤ m ∧ (T.energyMomentum.diagonal ψ) {p | time p < m} = 0} - time p)] at hn
+        have h2 : (1 : ℝ) <
+            (sSup {m : ℝ | 0 ≤ m ∧ (T.energyMomentum.diagonal ψ) {p | time p < m} = 0} - time p) *
+            ((n : ℝ) + 1) := by
+          nlinarith
+        rw [div_lt_iff₀ (by positivity : (0 : ℝ) < (n : ℝ) + 1)]
+        exact h2
+      refine ⟨n, ?_⟩
+      linarith
+    · intro hn
+      obtain ⟨n, hn⟩ := hn
+      have h1 : (0 : ℝ) < 1 / ((n : ℝ) + 1) := by positivity
+      exact lt_of_lt_of_le hn (by linarith)
+  have hall : ∀ n : ℕ, (T.energyMomentum.diagonal ψ)
+      {p | time p < sSup {m : ℝ | 0 ≤ m ∧ (T.energyMomentum.diagonal ψ) {p | time p < m} = 0} -
+        1 / ((n : ℝ) + 1)} = 0 := by
+    intro n
+    have hdivpos : (0 : ℝ) < 1 / ((n : ℝ) + 1) := by positivity
+    obtain ⟨m, hmN, hmlt⟩ := exists_lt_of_lt_csSup hne
+      (show sSup {m : ℝ | 0 ≤ m ∧ (T.energyMomentum.diagonal ψ) {p | time p < m} = 0} -
+          1 / ((n : ℝ) + 1) <
+          sSup {m : ℝ | 0 ≤ m ∧ (T.energyMomentum.diagonal ψ) {p | time p < m} = 0} by
+        linarith)
+    refine le_antisymm ((measure_mono (fun p hp => by
+      simp only [Set.mem_setOf_eq] at hp ⊢
+      linarith)).trans hmN.2.le) zero_le
+  rw [hcover]
+  exact measure_iUnion_null hall
+
+/-- **The fourth-pass headline: the Laplace rate is exactly the null-slab
+supremum.** For every state with nonzero total spectral mass,
+`LaplaceRate T ψ = sSup {m | 0 ≤ m ∧ μ{time < m} = 0}` — the essential
+infimum of the spectral time support. This is *unconditional*: no gap, no
+vacuum atom. It proves the rate method's exactness in full (both directions
+at once, for every admissible threshold simultaneously) and shows that the
+rate is an intrinsic quantity of the state, not an artifact of the uniform
+quantifier in `RateBound`. The gap and the atom enter only through the
+*value* of the null-slab set: `VacuumAtom` + `MassGap` force the threshold
+`m` into it (`rateBound_of_vacuumAtom`), and this identity then upgrades
+that to the rate itself. -/
+theorem laplaceRate_eq_nullSup (T : WightmanTheory H Labels) (hW0 : T.W0) (ψ : H.carrier)
+    (hmeas : (T.energyMomentum.diagonal ψ) Set.univ ≠ 0) :
+    LaplaceRate T ψ =
+      sSup {m : ℝ | 0 ≤ m ∧ (T.energyMomentum.diagonal ψ) {p | time p < m} = 0} := by
+  have hNbdd := nullSet_bddAbove T ψ hmeas
+  have hmstar0 : 0 ≤ sSup {m : ℝ | 0 ≤ m ∧ (T.energyMomentum.diagonal ψ) {p | time p < m} = 0} :=
+    le_csSup hNbdd (Set.mem_setOf.mpr ⟨le_refl 0, lowTime0_null T hW0 ψ⟩)
+  have hmstarnull := nullSup_lowTime_null T hW0 ψ hmeas
+  refine le_antisymm ?_ (le_csSup (rateSet_bddAbove T ψ hmeas)
+    (Set.mem_setOf.mpr (rateBound_of_lowTimeNull T ψ hmstar0 hmstarnull)))
+  refine csSup_le (rateSet_nonempty T hW0 ψ) fun b hb => ?_
+  by_cases hb0 : b ≤ 0
+  · exact le_trans hb0 hmstar0
+  · exact le_csSup hNbdd
+      (Set.mem_setOf.mpr ⟨le_of_lt (lt_of_not_ge hb0),
+        lowTime_null_of_mem_rateSet T ψ hb⟩)
+
+/-- **The rate is nonnegative.** For every state with nonzero total spectral
+mass, `0 ≤ LaplaceRate T ψ` — unconditionally (no gap, no atom). Previously
+only `rateSet_nonempty` was known (`0` is an admissible rate), which does
+*not* give a lower bound on the supremum; the null-slab identity does. -/
+theorem laplaceRate_nonneg (T : WightmanTheory H Labels) (hW0 : T.W0) (ψ : H.carrier)
+    (hmeas : (T.energyMomentum.diagonal ψ) Set.univ ≠ 0) :
+    0 ≤ LaplaceRate T ψ := by
+  rw [laplaceRate_eq_nullSup T hW0 ψ hmeas]
+  exact le_csSup (nullSet_bddAbove T ψ hmeas)
+    (Set.mem_setOf.mpr ⟨le_refl 0, lowTime0_null T hW0 ψ⟩)
+
+/-- **The edge case of Audit VI, exhibited.** The zero vector is
+vacuum-orthogonal, and its diagonal measure vanishes identically: the
+hypothesis `(diagonal ψ) univ ≠ 0` in every rate lower bound of Audit VI is
+*non-vacuous and necessary*. For this state every `RateBound` holds
+vacuously, the rate set is unbounded, and `sSup` degenerates — exactly the
+failure mode documented in `MASS_GAP_EVIDENCE.md` §VII.3, now
+machine-checked. -/
+theorem diagonal_zeroState (T : WightmanTheory H Labels) (S : Set Spacetime)
+    (hS : MeasurableSet S) : (T.energyMomentum.diagonal 0) S = 0 := by
+  have hreal : (T.energyMomentum.diagonal 0).real S = 0 := by
+    have hdi := T.energyMomentum.diagonalIdentity hS (0 : H.carrier)
+    have h2 : ((T.energyMomentum.diagonal 0).real S : ℂ) = 0 := by
+      rw [hdi, inner_zero_left]
+    exact Complex.ofReal_eq_zero.mp h2
+  have hne : (T.energyMomentum.diagonal 0) S ≠ ⊤ := measure_ne_top _ _
+  exact measureReal_eq_zero_iff hne |>.mp hreal
+
+theorem rateBound_zeroState (T : WightmanTheory H Labels) {m : ℝ} (hm : 0 ≤ m) :
+    RateBound T 0 m := by
+  have hμ0 : (T.energyMomentum.diagonal 0) = 0 :=
+    Measure.ext (fun S hS => diagonal_zeroState T S hS)
+  have hd : ∀ s : ℝ, dampedMass T 0 s = 0 := by
+    intro s
+    have hrfl : dampedMass T 0 s =
+        ∫⁻ p, ENNReal.ofReal (Real.exp (-(s * time p))) ∂(T.energyMomentum.diagonal 0) := rfl
+    rw [hrfl, hμ0, lintegral_zero_measure]
+  refine ⟨hm, ⟨⟨0, le_refl 0⟩, 0, fun s hs => ?_⟩⟩
+  rw [hd s]
+  exact zero_le
 
 
 end YangMills

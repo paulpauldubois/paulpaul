@@ -374,3 +374,50 @@ datum to extract. Cross-references to `MassGapEvidence.lean` line numbers
 in Parts V–VI remain valid (the Audit VI additions are strictly appended;
 the refactor of `slab_null_of_rate` changed no statement and moved no
 Part V–VI citation target).
+
+## Appendix D — the fourth (combined) pass: the confinement side unchanged, the sharp confinement–rate link documented as V2-blocked
+
+The fourth pass over the combined corpora added a new layer to the
+mass-gap ledger (`MassGapEvidence.lean` Audit VII, Part VIII of
+`MASS_GAP_EVIDENCE.md`, register entries G4-1 … G4-4). This appendix
+records, from the confinement side, what that pass found here.
+
+**D.1 No new proof cracks in the confinement corpus.** The pass examined
+the confinement chain again under the new instruments. The detectors
+(`FreeLabel`/`FreeLabel0`, `ConfinedLabel`/`ConfinedLabel0`), the datum
+(`VacuumCentered`), and the equivalences (`freeLabel_iff_heavyCharging`,
+`confined_of_heavyNull`, the scale-closure results of G2-cond-4) all
+survive unchanged, and the verdict — **RULE OUT as a public-language
+derivation** — is untouched. No Lean change was made to
+`ConfinementEvidence.lean` in this pass; it was recompiled as a baseline
+(exit 0, no output) to confirm.
+
+**D.2 The G4-4 finding: the sharp confinement–rate link is blocked, not
+broken.** The fourth pass characterized the Laplace rate
+unconditionally (`laplaceRate_eq_nullSup`: the rate *is* the essential
+infimum of the state's spectral time support). This invites the question
+whether the confinement argument's shell-charging step could be restated
+in rate language — "a free carrier's excitation has Laplace rate equal to
+the carrier mass threshold μ". The answer is **no, and the obstruction is
+precisely located**: shell charging only asserts that the diagonal
+measure of the *closed* shell `{t ≤ μ}` vanishes, but the state's
+spectral time support can accumulate at the boundary from above — the
+continuity-from-above step at the single point set `{t = μ}` fails
+without a shell-regularity hypothesis. What survives is only the weak
+statement that the rate is bounded by some finite `R` (the shell
+threshold plus accumulation room), not that the rate computes μ. The
+blocking datum is the *same* shell regularity datum V2 that blocks the
+wedge shell on the mass-gap ledger: one missing hypothesis, two
+corpora. It is recorded as a genuine missing datum, not a refutation —
+nothing false is provable, only the sharp identity is unreachable.
+
+**D.3 The new unconditional rate identity does not alter any confinement
+conclusion.** The confinement chain consumes only `GapCondition`'s
+low-region nullity — the *proved* half of the mass-gap method. The
+fourth pass's results (the null-slab characterization, `laplaceRate_nonneg`,
+and the machine-checked zero-state edge case `diagonal_zeroState` /
+`rateBound_zeroState`) live entirely on the unproved half of the ledger
+and on the rate machinery itself. The dependency accounting of
+Appendix C.2 therefore stands exactly as written: the open work on the
+combined ledger is V1 (spectral simplicity of zero) and V2 (shell
+regularity); the confinement verdict never depended on either.

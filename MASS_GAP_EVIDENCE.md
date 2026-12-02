@@ -766,3 +766,110 @@ conditional on it".
   `NegativeTime.lean`, `Unification.lean`, `ConfinementEvidence.lean`.
 * `CONFINEMENT_EVIDENCE.md` Appendix C appended; this Part appended;
   changed files re-hashed in `SOURCES.sha256`.
+
+---
+
+# Part VIII — The fourth pass: the Laplace rate characterized unconditionally
+
+Added after a fourth pass over the combined corpora. The third pass (Part
+VII) proved the V1 ⇒ V3 reduction; this pass goes one level deeper and
+characterizes the Laplace rate *intrinsically*, removes the last unproved
+sign statement about it, and turns the zero-mass edge case from a documented
+caveat into a machine-checked theorem. New Audit VII in
+`MassGapEvidence.lean`; register entries G4-1 … G4-4.
+
+## §VIII.1 The headline: rate = null-slab supremum, unconditionally
+
+**`laplaceRate_eq_nullSup`**: for every state ψ with nonzero total spectral
+mass,
+
+> `LaplaceRate T ψ = sSup {m : ℝ | 0 ≤ m ∧ (diagonal ψ) {time < m} = 0}`.
+
+No gap, no vacuum atom — only `W0` (for cone support at the `0` threshold)
+and finiteness of the diagonal measure. The identity says the Laplace rate
+*is* the essential infimum of the state's spectral time support: an
+intrinsic quantity of the state, not an artifact of the uniform quantifier
+in the `RateBound` definition. This closes the exactness story completely:
+
+* From above: any rate bound at `a` forces the strict slab `{time < a}` to
+  be null (`lowTime_null_of_mem_rateSet` — needs no `W0`; the slabs
+  `{time ≤ a - 1/(n+1)}` are null by `rateBound_slab_null` and their union
+  is the strict slab), so every positive member of the rate set is a null
+  threshold.
+* From below: the null-slab set is nonempty (`0` is a threshold, by cone
+  support: `lowTime0_null`) and bounded above (by
+  `exists_lowTime_of_nonzero` + `nullSet_bddAbove`); its supremum is
+  *itself* a null threshold (`nullSup_lowTime_null`, by supremum
+  approximation over the cover `{time < m* - 1/(n+1)}`), hence admissible
+  for the rate machinery (`rateBound_of_lowTimeNull`), hence ≤ the rate.
+
+Two immediate consequences:
+
+* **`laplaceRate_nonneg`** — `0 ≤ LaplaceRate T ψ` for every nonzero-mass
+  state, unconditionally. Previously only `rateSet_nonempty` was known (`0`
+  is an admissible rate), which does *not* lower-bound the supremum; the
+  identity does.
+* **The conditional architecture of Parts IV–VII is re-derived, not
+  assumed.** The gap and the atom enter the identity only through the
+  *value* of the null-slab set: `VacuumAtom` + `MassGap` put the threshold
+  `m` into it (`rateBound_of_vacuumAtom`), and the identity upgrades that to
+  `m ≤ LaplaceRate T ψ`. The V1 ⇒ V3 reduction of Part VII is thus a
+  corollary of the intrinsic characterization — the dependence structure is
+  now: one intrinsic quantity (the null-slab supremum) per state, and one
+  datum (V1) controlling where that quantity sits relative to the gap.
+
+## §VIII.2 The edge case becomes a theorem (G4-3)
+
+Part VII §VII.3 documented, in prose, that the nonzero-mass hypothesis in
+every rate lower bound is necessary: for a state with identically zero
+diagonal measure, every `RateBound` holds vacuously, the rate set is
+unbounded, and `sSup` degenerates. The fourth pass machine-checks this:
+
+* **`diagonal_zeroState`** — the zero vector's diagonal measure vanishes on
+  every measurable set (`E({0})`-style: `diagonalIdentity` followed by
+  `inner_zero_left`).
+* **`rateBound_zeroState`** — the zero state admits `RateBound T 0 m` for
+  *every* `m ≥ 0` (damped mass identically zero via
+  `Measure.ext` + `lintegral_zero_measure`). Its rate set contains
+  `[0, ∞)`, is unbounded, and its `sSup` is junk — the exact failure mode
+  that would make an unqualified `t₀ ≤ rate` statement false. The zero
+  vector is vacuum-orthogonal, so it lies inside the gap quantifier's scope:
+  the hypothesis `(diagonal ψ) univ ≠ 0` cannot be dropped from any Audit VI
+  statement.
+
+## §VIII.3 Fourth-pass register (G4-1 … G4-4)
+
+| # | Location | Gap (exact statement) | Type | Correction implemented |
+|---|---|---|---|---|
+| G4-1 | `LaplaceRate`, all prior rounds | The rate was characterized only *relative* to the conditional architecture (upper cap `rate_le_of_lowTime_mass`; lower bound conditional on V1 after Part VII). No intrinsic characterization existed | missing characterization | **Proved** — `laplaceRate_eq_nullSup`: rate = null-slab supremum, unconditionally for nonzero-mass states; the rate is the essential infimum of spectral time support |
+| G4-2 | `laplaceRate_nonneg` (did not exist) | The rate's sign was unpinned: `rateSet_nonempty` gives `0` ∈ rate set, which does *not* give `0 ≤ sSup` (the supremum could in principle be junk-negative) | missing sign statement | **Proved** — `0 ≤ LaplaceRate T ψ` for every nonzero-mass state, no gap/atom needed |
+| G4-3 | Part VII §VII.3 (prose) | The zero-mass edge case was documented but not machine-checked; the necessity of `hmeas` was asserted, not exhibited | prose-only caveat | **Formalized** — `diagonal_zeroState` + `rateBound_zeroState`: the zero state (vacuum-orthogonal, inside the gap quantifier's scope) has identically zero diagonal measure and admits every rate bound |
+| G4-4 | Confinement ledger (Appendix C of `CONFINEMENT_EVIDENCE.md`) | The sharp link "rate of a free carrier's excitation = carrier mass threshold" is not derivable: shell mass can sit at times strictly above the carrier mass (continuity from above fails at `{t = μ}`), so only the weak statement `rate ≤ R` for *some* finite `R` follows from shell charging | genuine missing datum (V2-analogue) | **Characterized, not closable** — the same shell-regularity datum (V2) that blocks the wedge shell blocks the sharp confinement–rate link; documented in `CONFINEMENT_EVIDENCE.md` Appendix D |
+
+## §VIII.4 Verification of the fourth pass
+
+* `MassGapEvidence.lean` — extended from 907 to 1107 lines (Audit VII: 8 new
+  declarations) and recompiled: `lake env lean MassGapEvidence.lean` —
+  **exit 0, no output** (Lean v4.32.0, Mathlib snapshot
+  `81a5d257c8e410db227a6665ed08f64fea08e997`): **0 errors, 0 warnings,
+  0 sorries**.
+* Axiom audit (round 4) — all eight new declarations:
+
+  ```text
+  'YangMills.lowTime0_null'                 depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.lowTime_null_of_mem_rateSet'   depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.nullSet_bddAbove'              depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.nullSup_lowTime_null'          depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.laplaceRate_eq_nullSup'        depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.laplaceRate_nonneg'            depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.diagonal_zeroState'            depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.rateBound_zeroState'           depends on axioms: [propext, Classical.choice, Quot.sound]
+  ```
+
+  The module still declares **no `axiom`** and contains **no `sorry`**; no
+  pre-existing theorem statement was changed in this pass.
+* Baseline regression — all six sibling modules recompiled, each exit 0,
+  no output: `MassGap.lean`, `Confinement.lean`, `TimeDilation.lean`,
+  `NegativeTime.lean`, `Unification.lean`, `ConfinementEvidence.lean`.
+* `CONFINEMENT_EVIDENCE.md` Appendix D appended; this Part appended;
+  changed files re-hashed in `SOURCES.sha256`.
