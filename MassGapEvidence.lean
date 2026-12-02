@@ -1,0 +1,610 @@
+import ChallengeSpec
+
+/-!
+# `MassGapEvidence.lean` — adversarial audit of the mass-gap methodology
+
+The sixth module of the family. Whereas `MassGap.lean` *proves* the rate
+machinery and isolates the one missing node, this module **audits the
+methodology itself**: it machine-checks the exactness of the rate method
+(refutation-test form), the equivalence of the wedge node with the mass gap
+(the §5.1.3 observation of `MassGapProof.md`, now a theorem), the massless
+boundary that calibrates the method, the vacuum-atom datum discovered by
+reading the proved slab half backwards, and the interval structure of the
+gap parameters.
+
+Everything here is proved from the public language alone. Unlike
+`MassGap.lean`, this file declares **no axiom**: the wedge-nullity axiom of
+`MassGap.lean` is not used — instead the module proves the *equivalence*
+between that axiom's target region and the mass gap, which is the honest
+accounting of what the axiom would buy.
+
+New results (none of them in `MassGap.lean`):
+
+* `rate_le_of_lowTime_mass` — the refutation-test form of the slab half:
+  any spectral mass at low time caps the Laplace rate from above.
+* `massless_no_positive_rate` — the massless boundary: spectral weight
+  arbitrarily close to zero time forces the rate to be nonpositive; the
+  method yields nothing for a massless sector and cannot be tricked.
+* `lowRegion_sub_slabUnion_wedge`, `wedge_sub_lowRegion`,
+  `restPoint_mem_wedge`, `diagonal_wedge_eq_zero_of_massGap`,
+  **`massGap_iff_wedgeNull`** — the wedge node *is* the mass gap: given
+  `W0` and a uniform rate, `MassGap T m ↔ wedge nullity for every
+  vacuum-orthogonal state`. The declared axiom of `MassGap.lean` is
+  therefore an equivalent restatement of the gap, not a step toward it.
+* `VacuumAtom`, `gap_to_slab_atom`, **`slabNull_iff_vacuumAtom`** — new
+  ledger datum V1 (missing, not refuted): read backwards, the proved slab
+  half is *exactly* the vacuum-atom datum. In genuine Wightman theory the
+  atom vanishes because `E({0})` is the vacuum projection; the public API
+  contains no such statement.
+* `massGap_mono` — interval structure: the gap parameters are downward
+  closed, so the supremal gap is the meaningful object.
+
+No `sorry` and no `axiom`; nothing is assumed beyond the public language.
+-/
+set_option autoImplicit false
+noncomputable section
+namespace YangMills
+
+open MeasureTheory Set Function Filter
+open scoped Topology NNReal ENNReal
+
+variable {H : HilbertSpace} {Labels : FieldLabels}
+
+/-! ## Geometry copied from the public coordinates -/
+
+/-- The time coordinate as a continuous linear functional. -/
+def timeL : Spacetime →L[ℝ] ℝ :=
+  LinearMap.toContinuousLinearMap { toFun := time, map_add' := fun _ _ => rfl, map_smul' := fun _ _ => rfl }
+
+@[fun_prop] lemma time_cont : Continuous time := timeL.continuous
+
+/-- The spatial part as a continuous linear map. -/
+def spatialL : Spacetime →L[ℝ] Space :=
+  LinearMap.toContinuousLinearMap { toFun := spatial, map_add' := fun _ _ => rfl, map_smul' := fun _ _ => rfl }
+
+@[fun_prop] lemma spatial_cont : Continuous spatial := spatialL.continuous
+
+@[fun_prop] lemma spatial_norm_cont : Continuous fun p : Spacetime => ‖spatial p‖ :=
+  continuous_norm.comp spatial_cont
+
+lemma closed_forwardCone : IsClosed forwardCone :=
+  isClosed_le (by fun_prop) time_cont
+
+theorem measurableSet_forwardCone : MeasurableSet forwardCone :=
+  closed_forwardCone.measurableSet
+
+theorem measurableSet_time_le (R : ℝ) : MeasurableSet {p | time p ≤ R} :=
+  (isClosed_le time_cont continuous_const).measurableSet
+
+@[fun_prop] lemma continuous_minkowskiSquare : Continuous minkowskiSquare := by
+  unfold minkowskiSquare; fun_prop
+
+/-! ## The low region and the mass gap (copied from `MassGap.lean`) -/
+
+/-- The low region of the challenge statement (§2). -/
+def LowRegion (m : ℝ) : Set Spacetime :=
+  {p | p ∈ forwardCone ∧ minkowskiSquare p ≤ m ^ 2 ∧ p ≠ 0}
+
+theorem lattice_set (m : ℝ) : MeasurableSet (LowRegion m) := by
+  have hEq : LowRegion m =
+      forwardCone ∩ {p : Spacetime | minkowskiSquare p ≤ m ^ 2} ∩ Set.compl {(0 : Spacetime)} := by
+    ext p
+    simp only [LowRegion, Set.mem_setOf_eq, Set.mem_inter_iff]
+    tauto
+  rw [hEq]
+  exact ((measurableSet_forwardCone.inter
+    (isClosed_le continuous_minkowskiSquare continuous_const).measurableSet).inter
+    (measurableSet_singleton (0 : Spacetime)).compl)
+
+/-- Mass gap in the public language (§2). -/
+def MassGap (T : WightmanTheory H Labels) (m : ℝ) : Prop :=
+  0 < m ∧ ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+    T.energyMomentum.projection (LowRegion m) ψ = 0
+
+/-! ## The rate machinery (copied from `MassGap.lean`, proved half only) -/
+
+/-- The exponentially damped total mass of a state's diagonal measure (§48). -/
+def dampedMass (T : WightmanTheory H Labels) (ψ : H.carrier) (s : ℝ) : ℝ≥0∞ :=
+  ∫⁻ p, ENNReal.ofReal (Real.exp (-(s * time p))) ∂(T.energyMomentum.diagonal ψ)
+
+/-- The uniform exponential bound defining the rate. -/
+def RateBound (T : WightmanTheory H Labels) (ψ : H.carrier) (m : ℝ) : Prop :=
+  0 ≤ m ∧ ∃ C : ℝ≥0, ∃ s₀ : ℝ, ∀ s ≥ s₀,
+    dampedMass T ψ s ≤ ENNReal.ofReal ((C : ℝ) * Real.exp (-m * s))
+
+/-- The uniform exponential rate of decay (§48). -/
+def LaplaceRate (T : WightmanTheory H Labels) (ψ : H.carrier) : ℝ :=
+  sSup {m : ℝ | RateBound T ψ m}
+
+/-- The diagonal measure of any state is supported on the closed forward cone. -/
+theorem diagonal_le_cone (T : WightmanTheory H Labels) (hW0 : T.W0) (ψ : H.carrier) :
+    (T.energyMomentum.diagonal ψ) (Set.compl forwardCone) = 0 := by
+  have hmeas : MeasurableSet (Set.compl forwardCone) := measurableSet_forwardCone.compl
+  have h0 : T.energyMomentum.projection (Set.compl forwardCone) = 0 :=
+    hW0.positiveEnergy
+  have hdi := T.energyMomentum.diagonalIdentity hmeas ψ
+  simp only [h0, zero_apply, inner_zero_right] at hdi
+  have hreal : (T.energyMomentum.diagonal ψ).real (Set.compl forwardCone) = 0 :=
+    Complex.ofReal_eq_zero.mp hdi
+  have hne : (T.energyMomentum.diagonal ψ) (Set.compl forwardCone) ≠ ∞ :=
+    measure_ne_top _ _
+  exact measureReal_eq_zero_iff hne |>.mp hreal
+
+/-- For `s ≥ 0` the damped mass is dominated by the total mass. -/
+theorem dampedMass_le_total (T : WightmanTheory H Labels) (hW0 : T.W0) (ψ : H.carrier)
+    {s : ℝ} (hs : 0 ≤ s) : dampedMass T ψ s ≤ (T.energyMomentum.diagonal ψ) Set.univ := by
+  set μ : Measure Spacetime := T.energyMomentum.diagonal ψ with hμdef
+  have hcone_time : ∀ p : Spacetime, p ∈ forwardCone → 0 ≤ time p := by
+    intro p hp
+    simp only [forwardCone, Set.mem_setOf_eq] at hp
+    exact le_trans (norm_nonneg _) hp
+  have hrestrict : (∫⁻ p in Set.compl forwardCone,
+      ENNReal.ofReal (Real.exp (-(s * time p))) ∂μ) = 0 := by
+    rw [Measure.restrict_zero_set (diagonal_le_cone T hW0 ψ), lintegral_zero_measure]
+  have hsplit : ∫⁻ p in forwardCone, ENNReal.ofReal (Real.exp (-(s * time p))) ∂μ +
+      ∫⁻ p in Set.compl forwardCone, ENNReal.ofReal (Real.exp (-(s * time p))) ∂μ =
+      ∫⁻ p, ENNReal.ofReal (Real.exp (-(s * time p))) ∂μ :=
+    lintegral_add_compl (fun p => ENNReal.ofReal (Real.exp (-(s * time p)))) measurableSet_forwardCone
+  calc dampedMass T ψ s = ∫⁻ p, ENNReal.ofReal (Real.exp (-(s * time p))) ∂μ := rfl
+    _ = ∫⁻ p in forwardCone, ENNReal.ofReal (Real.exp (-(s * time p))) ∂μ +
+          ∫⁻ p in Set.compl forwardCone, ENNReal.ofReal (Real.exp (-(s * time p))) ∂μ := hsplit.symm
+    _ = ∫⁻ p in forwardCone, ENNReal.ofReal (Real.exp (-(s * time p))) ∂μ := by
+          rw [hrestrict, add_zero]
+    _ ≤ ∫⁻ p in forwardCone, (1 : ℝ≥0∞) ∂μ :=
+          setLIntegral_mono' measurableSet_forwardCone fun p hp => by
+            refine ENNReal.ofReal_le_one.mpr ?_
+            exact Real.exp_le_one_iff.mpr (neg_nonpos.mpr (mul_nonneg hs (hcone_time p hp)))
+    _ = μ forwardCone := by rw [setLIntegral_const forwardCone 1, one_mul]
+    _ ≤ μ Set.univ := measure_mono (Set.subset_univ _)
+
+/-- The rate set is nonempty: `m = 0` is admissible. -/
+theorem rateSet_nonempty (T : WightmanTheory H Labels) (hW0 : T.W0) (ψ : H.carrier) :
+    {m : ℝ | RateBound T ψ m}.Nonempty := by
+  have hne : (T.energyMomentum.diagonal ψ) Set.univ ≠ ∞ := measure_ne_top _ _
+  have hgoal : ∀ s : ℝ, 0 ≤ s → dampedMass T ψ s ≤
+      ENNReal.ofReal ((ENNReal.toReal ((T.energyMomentum.diagonal ψ) Set.univ) : ℝ) *
+        Real.exp (-(0 : ℝ) * s)) := by
+    intro s hs
+    refine le_trans (dampedMass_le_total (T := T) hW0 ψ hs) ?_
+    rw [show Real.exp (-(0 : ℝ) * s) = (1 : ℝ) from by simp, mul_one]
+    exact le_of_eq (ENNReal.ofReal_toReal hne).symm
+  refine ⟨0, le_refl 0, ⟨⟨ENNReal.toReal ((T.energyMomentum.diagonal ψ) Set.univ),
+    ENNReal.toReal_nonneg⟩, 0, fun s hs => hgoal s hs⟩⟩
+
+/-- Pointwise Chebyshev domination: on the slab `{time ≤ R}` the integrand is
+bounded below by its value at `R`. -/
+theorem slab_chebyshev (T : WightmanTheory H Labels) (ψ : H.carrier) {s : ℝ} (hs : 0 ≤ s)
+    (R : ℝ) :
+    ENNReal.ofReal (Real.exp (-(s * R))) * (T.energyMomentum.diagonal ψ) {p | time p ≤ R} ≤
+      dampedMass T ψ s := by
+  have hpt : ∀ p : Spacetime,
+      {p | time p ≤ R}.indicator (fun _ => ENNReal.ofReal (Real.exp (-(s * R)))) p ≤
+        ENNReal.ofReal (Real.exp (-(s * time p))) := by
+    intro p
+    by_cases hp : time p ≤ R
+    · have hind : {p | time p ≤ R}.indicator
+          (fun _ => ENNReal.ofReal (Real.exp (-(s * R)))) p =
+          ENNReal.ofReal (Real.exp (-(s * R))) := by
+        simp [hp]
+      rw [hind]
+      refine ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr ?_)
+      have hx : s * time p ≤ s * R := mul_le_mul_of_nonneg_left hp hs
+      exact neg_le_neg hx
+    · have hind : {p | time p ≤ R}.indicator
+          (fun _ => ENNReal.ofReal (Real.exp (-(s * R)))) p = 0 := by
+        simp [hp]
+      rw [hind]
+      exact zero_le
+  calc ENNReal.ofReal (Real.exp (-(s * R))) * (T.energyMomentum.diagonal ψ) {p | time p ≤ R}
+      = ∫⁻ p, {p | time p ≤ R}.indicator
+          (fun _ => ENNReal.ofReal (Real.exp (-(s * R)))) p ∂(T.energyMomentum.diagonal ψ) :=
+        (lintegral_indicator_const (measurableSet_time_le R)
+          (ENNReal.ofReal (Real.exp (-(s * R))))).symm
+    _ ≤ ∫⁻ p, ENNReal.ofReal (Real.exp (-(s * time p))) ∂(T.energyMomentum.diagonal ψ) :=
+        lintegral_mono (Pi.le_def.mpr hpt)
+
+/-- A sub-supremum of the rate set. -/
+theorem exists_lt_of_rate (T : WightmanTheory H Labels) (hW0 : T.W0) (ψ : H.carrier)
+    {R m : ℝ} (hR : R < m) (hm : m ≤ LaplaceRate T ψ) :
+    ∃ a : ℝ, a ∈ {m : ℝ | RateBound T ψ m} ∧ R < a :=
+  exists_lt_of_lt_csSup (rateSet_nonempty T hW0 ψ) (lt_of_lt_of_le hR hm)
+
+/-- Positive rates force nullity of every time slab below them. -/
+theorem slab_null_of_rate (T : WightmanTheory H Labels) (hW0 : T.W0) (ψ : H.carrier)
+    {m R : ℝ} (hm : m ≤ LaplaceRate T ψ) (hR : R < m) :
+    (T.energyMomentum.diagonal ψ) {p | time p ≤ R} = 0 := by
+  by_cases hnn : 0 ≤ R
+  · obtain ⟨a, hmem, hRa⟩ := exists_lt_of_rate T hW0 ψ hR hm
+    have hb : RateBound T ψ a := hmem
+    obtain ⟨-, ⟨C, s₀, hbound⟩⟩ := hb
+    have hapos : 0 < a - R := by linarith
+    have hprod : ∀ t : ℝ,
+        ENNReal.ofReal (Real.exp (t * R)) * ENNReal.ofReal (Real.exp (-(t * R))) = 1 := by
+      intro t
+      have hsum : t * R + -(t * R) = 0 := by ring
+      have hex : Real.exp (t * R) * Real.exp (-(t * R)) = 1 := by
+        rw [← Real.exp_add, hsum, Real.exp_zero]
+      rw [← ENNReal.ofReal_mul (Real.exp_nonneg _), hex, ENNReal.ofReal_one]
+    have hgoal' : ∀ t : ℝ, Real.exp (t * R) * ((C : ℝ) * Real.exp (-a * t)) =
+        (C : ℝ) * Real.exp (-((a - R) * t)) := by
+      intro t
+      have hlift : -((a - R) * t) = t * R + -a * t := by ring
+      rw [hlift, Real.exp_add]
+      ring
+    have hgoal : ∀ t : ℝ, ENNReal.ofReal (Real.exp (t * R)) *
+        ENNReal.ofReal ((C : ℝ) * Real.exp (-a * t)) =
+        ENNReal.ofReal ((C : ℝ) * Real.exp (-((a - R) * t))) := by
+      intro t
+      rw [← ENNReal.ofReal_mul (Real.exp_nonneg _)]
+      exact congrArg ENNReal.ofReal (hgoal' t)
+    have hkey : ∀ t : ℝ, max s₀ 0 ≤ t → (T.energyMomentum.diagonal ψ) {p | time p ≤ R} ≤
+        ENNReal.ofReal ((C : ℝ) * Real.exp (-((a - R) * t))) := by
+      intro t ht
+      have ht0 : 0 ≤ t := le_trans (le_max_right s₀ 0) ht
+      have htb : s₀ ≤ t := le_trans (le_max_left s₀ 0) ht
+      have h1 := (slab_chebyshev T ψ ht0 R).trans (hbound t htb)
+      calc (T.energyMomentum.diagonal ψ) {p | time p ≤ R}
+          = ENNReal.ofReal (Real.exp (t * R)) *
+              (ENNReal.ofReal (Real.exp (-(t * R))) *
+                (T.energyMomentum.diagonal ψ) {p | time p ≤ R}) := by
+            rw [← mul_assoc, hprod t, one_mul]
+        _ ≤ ENNReal.ofReal (Real.exp (t * R)) *
+              ENNReal.ofReal ((C : ℝ) * Real.exp (-a * t)) :=
+            mul_le_mul_right h1 (ENNReal.ofReal (Real.exp (t * R)))
+        _ = ENNReal.ofReal ((C : ℝ) * Real.exp (-((a - R) * t))) := hgoal t
+    have hgeo : Filter.Tendsto (fun n : ℕ => (Real.exp (-(a - R : ℝ))) ^ n) Filter.atTop
+        (𝓝 (0 : ℝ)) :=
+      tendsto_pow_atTop_nhds_zero_of_lt_one (Real.exp_nonneg _)
+        (Real.exp_lt_one_iff.mpr (by linarith : (-(a - R : ℝ)) < 0))
+    have hshift : Filter.Tendsto
+        (fun n : ℕ => Real.exp (-((a - R) * (max s₀ 0 + (n : ℝ))))) Filter.atTop (𝓝 (0 : ℝ)) := by
+      have hid : ∀ n : ℕ, Real.exp (-((a - R) * (max s₀ 0 + (n : ℝ)))) =
+          (Real.exp (-((a - R) * max s₀ 0)) : ℝ) * (Real.exp (-(a - R : ℝ))) ^ n := by
+        intro n
+        rw [show -((a - R) * (max s₀ 0 + (n : ℝ)))
+            = -((a - R) * max s₀ 0) + (n : ℝ) * (-(a - R)) by ring,
+          Real.exp_add, Real.exp_nat_mul]
+      have htwo : Filter.Tendsto
+          (fun n : ℕ => (Real.exp (-((a - R) * max s₀ 0)) : ℝ) * (Real.exp (-(a - R : ℝ))) ^ n)
+          Filter.atTop (𝓝 ((Real.exp (-((a - R) * max s₀ 0)) : ℝ) * 0)) :=
+        Filter.Tendsto.const_mul (Real.exp (-((a - R) * max s₀ 0))) hgeo
+      rw [mul_zero] at htwo
+      exact Filter.Tendsto.congr' (Filter.Eventually.of_forall fun n => (hid n).symm) htwo
+    have hg : Filter.Tendsto
+        (fun n : ℕ => (C : ℝ) * Real.exp (-((a - R) * (max s₀ 0 + (n : ℝ))))) Filter.atTop
+        (𝓝 (0 : ℝ)) :=
+      by simpa using Filter.Tendsto.const_mul (C : ℝ) hshift
+    have hfine : Filter.Tendsto
+        (fun n : ℕ => ENNReal.ofReal
+          ((C : ℝ) * Real.exp (-((a - R) * (max s₀ 0 + (n : ℕ)))))) Filter.atTop
+        (𝓝 (ENNReal.ofReal 0)) :=
+      ENNReal.tendsto_ofReal hg
+    have hseq : ∀ n : ℕ, (T.energyMomentum.diagonal ψ) {p | time p ≤ R} ≤
+        ENNReal.ofReal ((C : ℝ) * Real.exp (-((a - R) * (max s₀ 0 + (n : ℕ))))) :=
+      fun n => hkey (max s₀ 0 + (n : ℕ)) (le_add_of_nonneg_right (by positivity))
+    exact le_antisymm (by
+      have hb2 := ge_of_tendsto hfine (Filter.Eventually.of_forall hseq)
+      simpa using hb2) zero_le
+  · -- For `R < 0` the slab lies outside the forward cone, hence is null.
+    have hsub : {p | time p ≤ R} ⊆ (Set.compl forwardCone) := by
+      intro p hp
+      simp only [Set.mem_setOf_eq] at hp
+      intro hc
+      simp only [forwardCone, Set.mem_setOf_eq] at hc
+      have hnorm := norm_nonneg (spatial p)
+      have hrl : R < 0 := lt_of_not_ge hnn
+      linarith
+    exact le_antisymm ((measure_mono hsub).trans (le_of_eq (diagonal_le_cone T hW0 ψ)))
+      zero_le
+
+/-- Slab form of the gap condition: all slabs strictly below the rate are null. -/
+theorem slabNull_of_rate (T : WightmanTheory H Labels) (hW0 : T.W0) (m : ℝ)
+    (hrate : ∀ ψ : H.carrier, m ≤ LaplaceRate T ψ) (ψ : H.carrier) :
+    (T.energyMomentum.diagonal ψ) {p | p ∈ forwardCone ∧ time p < m} = 0 := by
+  have hcover : {p | p ∈ forwardCone ∧ time p < m} ⊆
+      ⋃ n : ℕ, {p | time p ≤ m - 1 / ((n : ℝ) + 1)} := by
+    intro p hp
+    simp only [Set.mem_setOf_eq] at hp
+    obtain ⟨hcone, hlt⟩ := hp
+    obtain ⟨n, hn⟩ := exists_nat_gt (1 / (m - time p))
+    have hp' : (0 : ℝ) < m - time p := by linarith
+    have hn' : (1 : ℝ) < (n : ℝ) * (m - time p) := by
+      rw [div_lt_iff₀ hp'] at hn
+      exact hn
+    have h2 : (1 : ℝ) / ((n : ℝ) + 1) < m - time p := by
+      rw [div_lt_iff₀ (by positivity)]
+      nlinarith
+    exact Set.mem_iUnion.mpr ⟨n, by simp only [Set.mem_setOf_eq]; linarith⟩
+  have hunion : (T.energyMomentum.diagonal ψ)
+      (⋃ n : ℕ, {p | time p ≤ m - 1 / ((n : ℝ) + 1)}) = 0 :=
+    measure_iUnion_null (fun n => slab_null_of_rate T hW0 ψ (hrate ψ)
+      (show m - 1 / ((n : ℝ) + 1) < m by
+        have := div_pos one_pos (by positivity : (0 : ℝ) < (n : ℝ) + 1); linarith))
+  exact le_antisymm ((measure_mono hcover).trans (le_of_eq hunion)) zero_le
+
+/-! ## The scalar bridge (copied from `MassGap.lean`) -/
+
+/-- If the diagonal measure of a state charges the low region with measure
+zero, the projection annihilates the state. -/
+theorem projection_eq_zero_of_diagonalNull (T : WightmanTheory H Labels) (m : ℝ)
+    {ψ : H.carrier} (h : (T.energyMomentum.diagonal ψ) (LowRegion m) = 0) :
+    T.energyMomentum.projection (LowRegion m) ψ = 0 := by
+  set E := T.energyMomentum.projection (LowRegion m) with hE
+  have hid : E.comp E = E := by
+    have hi := T.energyMomentum.intersection (lattice_set m) (lattice_set m)
+    rwa [show (LowRegion m ∩ LowRegion m) = LowRegion m from Set.inter_self _] at hi
+  have hsa : E.adjoint = E := T.energyMomentum.selfAdjoint (lattice_set m)
+  have hinner0 : (T.energyMomentum.diagonal ψ).real (LowRegion m) = 0 := by
+    rw [show MeasureTheory.Measure.real
+      (T.energyMomentum.diagonal ψ) (LowRegion m) =
+      ((T.energyMomentum.diagonal ψ) (LowRegion m)).toReal from rfl, h, ENNReal.toReal_zero]
+  have hdi : inner ℂ ψ (E ψ) = 0 := by
+    have hId := T.energyMomentum.diagonalIdentity (lattice_set m) ψ
+    rw [hinner0] at hId
+    simpa using hId.symm
+  have hself : inner ℂ (E ψ) (E ψ) = 0 := by
+    have h1 : inner ℂ (E ψ) (E ψ) = inner ℂ ψ (E.adjoint (E ψ)) :=
+      (ContinuousLinearMap.adjoint_inner_right E ψ (E ψ)).symm
+    rw [h1, hsa, ← ContinuousLinearMap.comp_apply,
+      congrArg (fun f : H.Operator => f ψ) hid, hdi]
+  exact inner_self_eq_zero.mp hself
+
+/-- Mass gap from diagonal nullity. -/
+theorem massGap_of_diagonalNull (T : WightmanTheory H Labels) (m : ℝ) (hpos : 0 < m)
+    (h : ∀ ψ : H.carrier, (T.energyMomentum.diagonal ψ) (LowRegion m) = 0) :
+    MassGap T m :=
+  ⟨hpos, fun ψ _ => projection_eq_zero_of_diagonalNull T m (h ψ)⟩
+
+/-- Spectral nullity of the low region for vacuum-orthogonal states
+(from `TimeDilation.lean`, verified). -/
+theorem diagonal_LowRegion_eq_zero (T : WightmanTheory H Labels) {m : ℝ}
+    (hgap : MassGap T m) (ψ : H.carrier)
+    (horth : inner ℂ T.fields.vacuum.1 ψ = 0) :
+    (T.energyMomentum.diagonal ψ) (LowRegion m) = 0 := by
+  have hreal : (T.energyMomentum.diagonal ψ).real (LowRegion m) = 0 := by
+    have hdi := T.energyMomentum.diagonalIdentity (lattice_set m) ψ
+    rw [hgap.2 ψ horth, inner_zero_right] at hdi
+    exact Complex.ofReal_eq_zero.mp hdi
+  have hne : (T.energyMomentum.diagonal ψ) (LowRegion m) ≠ ∞ := measure_ne_top _ _
+  exact measureReal_eq_zero_iff hne |>.mp hreal
+
+/-! ## The evidence audit I: the rate is an exact mass detector -/
+
+/-- **The refutation-test form of the slab half.** Any spectral mass at low
+time caps the Laplace rate from above: `μ{t ≤ R} ≠ 0` forces `rate ≤ R`.
+Contrapositive of `slab_null_of_rate` — the two together say the method is
+*exact*: it detects precisely the low-time spectral mass, no more, no less. -/
+theorem rate_le_of_lowTime_mass (T : WightmanTheory H Labels) (hW0 : T.W0)
+    (ψ : H.carrier) {R : ℝ} (hmeas : (T.energyMomentum.diagonal ψ) {p | time p ≤ R} ≠ 0) :
+    LaplaceRate T ψ ≤ R := by
+  refine le_of_not_gt fun hlt => hmeas ?_
+  exact slab_null_of_rate T hW0 ψ le_rfl hlt
+
+/-- **The massless boundary.** A state whose spectral weight reaches
+arbitrarily low times has no positive rate: the method yields nothing for a
+massless sector, and cannot be tricked into one. Exactness of the method at
+the edge `m = 0`. -/
+theorem massless_no_positive_rate (T : WightmanTheory H Labels) (hW0 : T.W0)
+    (ψ : H.carrier)
+    (h : ∀ R : ℝ, 0 < R → (T.energyMomentum.diagonal ψ) {p | time p ≤ R} ≠ 0) :
+    ¬ (0 < LaplaceRate T ψ) := by
+  intro hpos
+  have hcap := rate_le_of_lowTime_mass T hW0 ψ (h (LaplaceRate T ψ / 2) (by linarith))
+  linarith
+
+/-! ## The evidence audit II: the wedge node is the mass gap -/
+
+/-- The massless wedge — the target region of the declared axiom
+`wedgeNull_of_rate_of_intertwines` in `MassGap.lean`. -/
+def wedgeRegion (m : ℝ) : Set Spacetime :=
+  {p | p ∈ forwardCone ∧ m ≤ time p ∧ minkowskiSquare p ≤ m ^ 2}
+
+theorem lowRegion_sub_slabUnion_wedge (m : ℝ) :
+    LowRegion m ⊆ {p | p ∈ forwardCone ∧ time p < m} ∪ wedgeRegion m := by
+  intro p hp
+  simp only [LowRegion, Set.mem_setOf_eq] at hp
+  obtain ⟨hcone, hsq, -⟩ := hp
+  rcases lt_or_ge (time p) m with hlt | hge
+  · exact Or.inl ⟨hcone, hlt⟩
+  · exact Or.inr ⟨hcone, hge, hsq⟩
+
+theorem wedge_sub_lowRegion {m : ℝ} (hm0 : 0 < m) : wedgeRegion m ⊆ LowRegion m := by
+  intro p hp
+  simp only [wedgeRegion, Set.mem_setOf_eq] at hp
+  obtain ⟨hcone, hge, hsq⟩ := hp
+  refine ⟨hcone, hsq, ?_⟩
+  intro hp0
+  rw [hp0] at hge
+  have ht0 : time (0 : Spacetime) = 0 := rfl
+  rw [ht0] at hge
+  linarith
+
+/-- The rest point at time `m`: zero spatial momentum (copied from
+`TimeDilation.lean`). -/
+def restPoint (m : ℝ) : Spacetime :=
+  WithLp.toLp 2 (Pi.single (M := fun _ : Axis => ℝ) timeAxis m)
+
+/-- Cone membership and time coordinate of the rest point (copied from
+`MassGap.lean`'s witness). -/
+theorem rest_point_core {m : ℝ} (hpos : 0 < m) :
+    restPoint m ∈ forwardCone ∧ time (restPoint m) = m := by
+  have hz : ∀ i : SpaceAxis,
+      (Pi.single (M := fun _ : Axis => ℝ) timeAxis m) i.castSucc = 0 :=
+    fun i => Pi.single_eq_of_ne (M := fun _ : Axis => ℝ) (Fin.castSucc_ne_last i) m
+  have hco : WithLp.ofLp (spatial (restPoint m)) = 0 :=
+    funext fun i => hz i
+  have hsz : spatial (restPoint m) = 0 := by
+    rw [← WithLp.toLp_ofLp (p := (2 : ℝ≥0∞))
+      (x := spatial (restPoint m))]
+    rw [hco, WithLp.toLp_zero]
+  have hnorm : ‖spatial (restPoint m)‖ = 0 :=
+    norm_eq_zero.mpr hsz
+  have htime : time (restPoint m) = m := by
+    show (WithLp.ofLp (WithLp.toLp 2 (Pi.single (M := fun _ : Axis => ℝ) timeAxis m))) timeAxis = m
+    rw [WithLp.ofLp_toLp]
+    exact Pi.single_eq_same (M := fun _ : Axis => ℝ) timeAxis m
+  have hcone : restPoint m ∈ forwardCone := by
+    simp only [forwardCone, Set.mem_setOf_eq]
+    rw [hnorm, htime]
+    exact hpos.le
+  exact ⟨hcone, htime⟩
+
+/-- The rest point lives in the wedge — on its shell. The wedge is not an
+empty formality: the obstruction witness of §6 sits inside it. -/
+theorem restPoint_mem_wedge {m : ℝ} (hm0 : 0 < m) : restPoint m ∈ wedgeRegion m := by
+  obtain ⟨hcone, htime⟩ := rest_point_core (m := m) hm0
+  have hz : ∀ i : SpaceAxis,
+      (Pi.single (M := fun _ : Axis => ℝ) timeAxis m) i.castSucc = 0 :=
+    fun i => Pi.single_eq_of_ne (M := fun _ : Axis => ℝ) (Fin.castSucc_ne_last i) m
+  have hco : WithLp.ofLp (spatial (restPoint m)) = 0 := funext fun i => hz i
+  have hsz : spatial (restPoint m) = 0 := by
+    rw [← WithLp.toLp_ofLp (p := (2 : ℝ≥0∞)) (x := spatial (restPoint m))]
+    rw [hco, WithLp.toLp_zero]
+  refine ⟨hcone, htime.ge, ?_⟩
+  unfold minkowskiSquare
+  rw [htime, norm_eq_zero.mpr hsz]
+  simp
+
+theorem diagonal_wedge_eq_zero_of_massGap (T : WightmanTheory H Labels) {m : ℝ}
+    (hgap : MassGap T m) (ψ : H.carrier) (horth : inner ℂ T.fields.vacuum.1 ψ = 0) :
+    (T.energyMomentum.diagonal ψ) (wedgeRegion m) = 0 :=
+  le_antisymm ((measure_mono (wedge_sub_lowRegion hgap.1)).trans
+    (le_of_eq (diagonal_LowRegion_eq_zero T hgap ψ horth))) zero_le
+
+/-- **The wedge node is the mass gap.** Machine-checked form of §5.1.3 of
+`MassGapProof.md`: given `W0` and a uniform Laplace rate, `MassGap T m` holds
+**iff** the wedge region is spectrally null for every vacuum-orthogonal
+state. The declared axiom `wedgeNull_of_rate_of_intertwines` of `MassGap.lean`
+is therefore not a technical step toward the gap but an *equivalent
+restatement* of it: granting it is granting the conclusion. What the axiom's
+boost-covering motivation can derive (the strict part `q < m²`) is only half
+of what it asserts; the shell `q = m²` — where the rest point sits — is
+assumed outright. -/
+theorem massGap_iff_wedgeNull (T : WightmanTheory H Labels) (hW0 : T.W0) {m : ℝ}
+    (hm0 : 0 < m) (hrate : ∀ ψ : H.carrier, m ≤ LaplaceRate T ψ) :
+    MassGap T m ↔ ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) (wedgeRegion m) = 0 := by
+  constructor
+  · intro hgap ψ horth
+    exact diagonal_wedge_eq_zero_of_massGap T hgap ψ horth
+  · intro hwedge
+    refine ⟨hm0, fun ψ horth => ?_⟩
+    have hslab := slabNull_of_rate T hW0 m hrate ψ
+    have hnull : (T.energyMomentum.diagonal ψ) (LowRegion m) = 0 := by
+      have h1 : (T.energyMomentum.diagonal ψ) (LowRegion m) ≤
+          (T.energyMomentum.diagonal ψ) ({p | p ∈ forwardCone ∧ time p < m} ∪
+            wedgeRegion m) :=
+        measure_mono (lowRegion_sub_slabUnion_wedge m)
+      have h2 : (T.energyMomentum.diagonal ψ) ({p | p ∈ forwardCone ∧ time p < m} ∪
+          wedgeRegion m) ≤
+          (T.energyMomentum.diagonal ψ) {p | p ∈ forwardCone ∧ time p < m} +
+            (T.energyMomentum.diagonal ψ) (wedgeRegion m) := measure_union_le _ _
+      have h3 := h1.trans h2
+      rw [hslab, hwedge ψ horth, add_zero] at h3
+      exact le_antisymm h3 zero_le
+    exact projection_eq_zero_of_diagonalNull T m hnull
+
+/-! ## The evidence audit III: the vacuum atom (new ledger datum V1) -/
+
+/-- **New ledger datum V1 — the vacuum atom** (missing, not refuted): the
+origin is not charged by the diagonal measure of any vacuum-orthogonal state.
+In genuine Wightman theory this holds because `E({0})` is the vacuum
+projection — zero is a simple spectral value, occupied by the vacuum alone.
+The public API contains no such statement: `W2` constrains only fields,
+common domain, and vacuum; `PoincareAction` intertwines only translations. -/
+def VacuumAtom (T : WightmanTheory H Labels) : Prop :=
+  ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+    (T.energyMomentum.diagonal ψ) {(0 : Spacetime)} = 0
+
+theorem lowTime_sub (m : ℝ) :
+    {p : Spacetime | time p < m} ⊆
+      Set.compl forwardCone ∪ (LowRegion m ∪ {(0 : Spacetime)}) := by
+  intro p hp
+  by_cases hc : p ∈ forwardCone
+  · rcases eq_or_ne p 0 with h0 | h0
+    · exact Or.inr (Or.inr h0)
+    · refine Or.inr (Or.inl ⟨hc, ?_, h0⟩)
+      have ht0 : 0 ≤ time p := by
+        simp only [forwardCone, Set.mem_setOf_eq] at hc
+        exact le_trans (norm_nonneg _) hc
+      have hm0 : 0 < m := lt_of_le_of_lt ht0 hp
+      unfold minkowskiSquare
+      have ht2 : (time p) ^ 2 < m ^ 2 := sq_lt_sq' (by linarith) hp
+      have hnorm2 : 0 ≤ ‖spatial p‖ ^ 2 := by positivity
+      linarith [hnorm2, ht2]
+  · exact Or.inl hc
+
+/-- **The proved slab half, read backwards, is the vacuum atom.** Given the
+mass gap, nullity of every slab `{t < m}` for vacuum-orthogonal states holds
+**iff** the origin is uncharged by every such state's diagonal measure. The
+reverse of the proved half of the rate argument rests on exactly the datum
+the public language lacks — a new, independently-motivated entry in the
+missing-data ledger, coinstantial with (but distinct from)
+`LorentzIntertwines`. -/
+theorem gap_to_slab_atom (T : WightmanTheory H Labels) (hW0 : T.W0) {m : ℝ} (hm0 : 0 < m)
+    (hgap : MassGap T m) (ψ : H.carrier) (horth : inner ℂ T.fields.vacuum.1 ψ = 0) :
+    (T.energyMomentum.diagonal ψ) {p | time p < m} =
+      (T.energyMomentum.diagonal ψ) {(0 : Spacetime)} := by
+  have h1 : (T.energyMomentum.diagonal ψ) {(0 : Spacetime)} ≤
+      (T.energyMomentum.diagonal ψ) {p | time p < m} := by
+    refine measure_mono ?_
+    intro p hp
+    rcases Set.mem_singleton_iff.mp hp with rfl
+    simp only [Set.mem_setOf_eq]
+    have ht0 : time (0 : Spacetime) = 0 := rfl
+    rw [ht0]
+    exact hm0
+  have h2 : (T.energyMomentum.diagonal ψ) {p | time p < m} ≤
+      (T.energyMomentum.diagonal ψ) {(0 : Spacetime)} := by
+    calc (T.energyMomentum.diagonal ψ) {p | time p < m}
+        ≤ (T.energyMomentum.diagonal ψ) (Set.compl forwardCone ∪
+            (LowRegion m ∪ {(0 : Spacetime)})) := measure_mono (lowTime_sub m)
+      _ ≤ (T.energyMomentum.diagonal ψ) (Set.compl forwardCone) +
+            ((T.energyMomentum.diagonal ψ) (LowRegion m) +
+              (T.energyMomentum.diagonal ψ) {(0 : Spacetime)}) :=
+            (measure_union_le _ _).trans (add_le_add_right (measure_union_le _ _) _)
+      _ = (T.energyMomentum.diagonal ψ) {(0 : Spacetime)} := by
+          rw [diagonal_le_cone T hW0 ψ, diagonal_LowRegion_eq_zero T hgap ψ horth,
+            zero_add, zero_add]
+  exact le_antisymm h2 h1
+
+/-- **Equivalence of the two readings.** Under the gap, slab nullity for
+vacuum-orthogonal states holds iff the vacuum-atom datum holds: the reverse
+reading of the proved half and the atom datum are the same assumption. -/
+theorem slabNull_iff_vacuumAtom (T : WightmanTheory H Labels) (hW0 : T.W0) {m : ℝ}
+    (hm0 : 0 < m) (hgap : MassGap T m) :
+    (∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+        (T.energyMomentum.diagonal ψ) {p | time p < m} = 0) ↔ VacuumAtom T := by
+  constructor
+  · intro h ψ horth
+    have hexp := gap_to_slab_atom T hW0 hm0 hgap ψ horth
+    rw [h ψ horth] at hexp
+    exact hexp.symm
+  · intro h ψ horth
+    rw [gap_to_slab_atom T hW0 hm0 hgap ψ horth]
+    exact h ψ horth
+
+/-! ## The evidence audit IV: interval structure of the gap parameters -/
+
+/-- **Interval structure.** The set of gap parameters is downward closed:
+`MassGap T m` for one `m` gives it for every smaller positive scale. The
+meaningful object is therefore the supremal gap
+`sSup {m | 0 < m ∧ MassGap T m}` — the essential infimum of spectral time. -/
+theorem massGap_mono (T : WightmanTheory H Labels) {m m' : ℝ} (hm'0 : 0 < m')
+    (hmm : m' ≤ m) (hgap : MassGap T m) : MassGap T m' := by
+  have hsquare : m' ^ 2 ≤ m ^ 2 := by
+    refine sq_le_sq.mpr ?_
+    rw [abs_eq_self.mpr hm'0.le, abs_eq_self.mpr (hm'0.le.trans hmm)]
+    exact hmm
+  refine ⟨hm'0, fun ψ horth => ?_⟩
+  apply projection_eq_zero_of_diagonalNull T m'
+  have hsub : LowRegion m' ⊆ LowRegion m := by
+    intro p hp
+    simp only [LowRegion, Set.mem_setOf_eq] at hp
+    obtain ⟨hc, hsq, hne⟩ := hp
+    exact ⟨hc, hsq.trans hsquare, hne⟩
+  exact le_antisymm ((measure_mono hsub).trans
+    (le_of_eq (diagonal_LowRegion_eq_zero T hgap ψ horth))) zero_le
+
+end YangMills
+end
