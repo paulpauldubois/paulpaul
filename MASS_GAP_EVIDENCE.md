@@ -955,13 +955,14 @@ degenerate case's value is pinned rather than left as unexamined junk.
 | G5-4 | Zero-state rate value | The zero state's rate was known to degenerate, but its junk value was never pinned | bookkeeping gap | **Proved** — `laplaceRate_zeroState_eq_zero` (`LaplaceRate T 0 = 0`, via `Real.sSup_of_not_bddAbove`); proof required the honest `b < −1` case split |
 | G5-5 | Documentation layer | Register entries accumulated across five passes in four separate registers with no single index; repeated proof patterns (nullity transfer, cover construction) obscured the shared structure | streamlining | **Implemented** — cumulative register index below; `lowTime_null_downward` repairs the fourth-pass withdrawal of `nullSet_downward` at the predicate level; `ConfinementEvidence.lean` gains the time-half-space conversion (`massShell_time_ge`, `charging_time_ge`, `free_label_time_ge`) |
 
-## §IX.6 Cumulative register index (51 entries, nine passes)
+## §IX.6 Cumulative register index (58 entries, ten passes)
 
 Maintained cumulative index of every register entry across all passes,
 with one-line status. Full statements: G1–G10 in Part V; G-cond-1…6 and
 G2-cond-1…7 in `CONFINEMENT_EVIDENCE.md` Parts V–VI; G3-1…4 in Part VII;
 G4-1…4 in Part VIII; G5-1…5 in Part IX; G6-1…3 in Part X; G7-1…3 in Part
-XI; G8-1…4 in Part XII; G9-1…5 in Part XIII. (The header of the fifth
+XI; G8-1…4 in Part XII; G9-1…5 in Part XIII; G10-1…7 in Part XIV (also
+`CLAY_CRITERIA_AUDIT.md` Part VIII). (The header of the fifth
 pass counted 35; the table held 36 rows — corrected here in the course of
 extending the index.)
 
@@ -1018,6 +1019,13 @@ extending the index.)
 | G9-3 | Closure only as two implications — **proved as biconditional** (`massGapDatum_iff_gap_of_vacuumAtom`) |
 | G9-4 | Mass-gap layer only as separate theorems — **assembled** (`complete_massGap_of_data`) |
 | G9-5 | Confinement layer only as separate theorems — **assembled** (`complete_confinement_of_data`; Audit C7) |
+| G10-1 | Construction layer (`Challenge`/`Solution`/`Construction`/`YM/`, 9,457 files, 0 `sorry` 0 `axiom`) never audited — **audited** (Part XIV / `CLAY_CRITERIA_AUDIT.md`) |
+| G10-2 | Mass gap absent from the construction layer — **confirmed by exhaustive search** (zero mass-gap theorems in `YM/`; only two disclaiming comments) |
+| G10-3 | `WilsonExistence` carries no gap conjunct — **verified** (only spectral content is the Wightman spectral condition, strictly weaker than a gap) |
+| G10-4 | No YM dynamics in the construction layer — **verified** (no connection/holonomy/action; "curvature" is a group-element conjugation jet) |
+| G10-5 | `jointExistence` targets the repository's own Wilson-challenge spec, not the Jaffe–Witten statement — **verified** |
+| G10-6 | Nontriviality (Clay C3) unaddressed in both layers — **verified** |
+| G10-7 | Evidence layer's conditional standing re-confirmed against the construction layer: datum ⟺ gap given V1 ⇒ not a Clay proof — **verified** |
 
 ## §IX.7 Verification of the fifth pass
 
@@ -1628,3 +1636,89 @@ The complete proof now stands in its most compact form:
   `NegativeTime.lean`, `Unification.lean`.
 * `CONFINEMENT_EVIDENCE.md` Appendix I appended; this Part appended;
   changed files re-hashed in `SOURCES.sha256`.
+
+---
+
+# Part XIV — the fifth completion pass: the construction layer audited against the Clay Institute criteria
+
+The completion demand was posed a fifth time, with a new clause: *"Does this
+meet the criteria set by the Clay Institute? Re-examine it."* This forced the
+first audit of the construction layer — `Challenge.lean`/`Solution.lean`/
+`Construction.lean` and the entire `YM/` directory (9,457 Lean files,
+0 `sorry`, 0 `axiom`), which none of the nine previous passes had examined.
+No Lean module was added: this pass's findings are absences, not statements
+(see `CLAY_CRITERIA_AUDIT.md` §VIII). Register entries G10-1 … G10-7; the
+full criterion-by-criterion audit is the standalone document
+**`CLAY_CRITERIA_AUDIT.md`**, whose verdict applies to the corpus as a whole.
+
+## §XIV.1 Verdict
+
+**No — the corpus does not meet the Clay Institute criteria.** The Clay
+problem is existence of the *specific* four-dimensional Yang–Mills quantum
+theory (Wightman axioms) **and** a mass gap Δ > 0, for any compact simple
+gauge group. The construction layer proves, for every simple compact `G`,
+`Headline.WilsonExistence G hG b` — a continuum table with a genuine
+Wightman-axioms realization (`YM/Fields/System.lean:117–137`: spectral
+condition, forward cone, vacuum uniqueness), OPE, trace exclusions, contacts,
+perturbation data — but:
+
+* it contains **no mass gap**: zero mass-gap theorems in all of `YM/`; the
+  only two textual mentions are comments that explicitly disclaim relevance
+  (`GridMerge.lean:10`, `Damping.lean:8`); `WilsonExistence`
+  (`HeadlineSpec.lean:143–155`) has no gap conjunct;
+* it contains **no Yang–Mills dynamics**: no connection, no holonomy, no
+  gauge field, no action (`grep -iE "connection|holonomy" YM/Fields/
+  YM/Independent/` is empty); the "curvature" of `YM/Gauge/Curvature.lean`
+  is the leading jet of the conjugation representation on group elements,
+  not a field strength;
+* it contains **no nontriviality** statement; and its target,
+  `JointExistence` (`ChallengeSpec.lean:186`), is the repository's own
+  earlier Wilson-challenge specification, not the Jaffe–Witten statement.
+
+On the evidence side, the standing established in passes 1–4 is unchanged and
+re-confirmed against the construction layer: the mass gap is complete
+*relative to named data*, the datum is *equivalent to the gap given V1*
+(G9-3), and the unconditional public-language reading is a proved
+impossibility — so the conditional assembly, however machine-checked, is not
+a proof of the Clay statement.
+
+## §XIV.2 What this pass changes in the corpus's self-description
+
+The final statement of the corpus (§XIII.5) now reads with the construction
+layer included: the corpus delivers (i) the machine-checked public language
+for the Clay *setting*, (ii) the verified conditional architecture for gap and
+confinement, (iii) proved impossibilities for the unconditional readings, and
+(iv) a large, sorry-free, axiom-free construction layer proving a
+Wilson/OPE/Wightman-realization existence statement for every simple compact
+`G` — the strongest existence-flavored asset, carrying no gap and no
+gauge-field dynamics. Items (i)–(iv) are prerequisites for the Clay program,
+not the program: supplying the rate datum unconditionally *is* the Clay mass
+gap (by the corpus's own convergence theorem), and identifying the
+construction layer's table with the YM theory (connection, action, measure,
+nontriviality) is the Jaffe–Witten program, unshortened by anything in the
+corpus. Full detail, criterion table, and the honest asset accounting:
+`CLAY_CRITERIA_AUDIT.md`, Parts I–IX.
+
+## §XIV.3 Register (G10-1 … G10-7)
+
+Recorded in the cumulative index (§IX.6) and in `CLAY_CRITERIA_AUDIT.md`
+Part VIII. G10-1 construction layer audited (inventory verified); G10-2 mass
+gap absent from `YM/` (exhaustive search); G10-3 `WilsonExistence` has no gap
+conjunct, its spectral condition is strictly weaker than a gap; G10-4 no
+connection/holonomy/action in the construction layer; G10-5 `jointExistence`
+targets the repository's own challenge, not the Clay statement; G10-6
+nontriviality unaddressed; G10-7 the evidence layer's conditional standing
+re-confirmed against the construction layer.
+
+## §XIV.4 Verification of the fifth completion pass
+
+* No Lean file changed; the verification standing is exactly that of round 9
+  (0 errors, 0 warnings, 0 sorries, 0 axioms; axiom audit clean; baselines
+  exit 0). Searches and reads performed for the audit are listed verbatim in
+  `CLAY_CRITERIA_AUDIT.md` Part IX, including the recorded residual
+  limitation (the `R2I.RG05Joint` selector interior not audited
+  field-by-field — immaterial to the verdict, required for any future attack
+  along Part VII of that document).
+* This Part appended; §IX.6 extended to 58 entries across ten passes;
+  `CLAY_CRITERIA_AUDIT.md` added; changed files re-hashed in
+  `SOURCES.sha256`.
