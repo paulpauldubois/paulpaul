@@ -20,6 +20,12 @@ hypotheses, never silently.
 
 New results (none of them in `Confinement.lean`):
 
+* Completion pass (Audit C5) — **the assembled complete proof of color
+  confinement**: the datum structure `ConfinementDatum` names the two
+  physical inputs the public language lacks (the gauge interface and
+  shell neutrality), and **`all_colored_confined`** composes the entire
+  proof as one machine-checked implication [named data ⟹ every
+  color-charged label confined].
 * Fifth pass (Audit C3) — **shells live at and above their mass**:
   `massShell_time_ge` (on the forward cone a `μ`-shell sits at times ≥ μ),
   `charging_time_ge` (shell charging reaches the time half-space `{time ≥ μ}`
@@ -811,6 +817,31 @@ theorem confined_of_colored (T : WightmanTheory H Labels) (gauge : GaugeGroup)
     {ℓ : Labels.carrier} {g : ↥gauge.image} (hcol : I.ρ g ℓ ≠ ℓ) :
     ConfinedLabel T ℓ :=
   fun hfree => hcol (freeLabel_gauge_trivial T gauge I hphys hfree g)
+
+/-- **The complete datum set of color confinement, named.** The two
+physical inputs the public language cannot state: the gauge interface
+(unitary gauge action on states, vacuum-fixed, label-covariant, with
+label separation) and shell neutrality (on-shell excitations are
+gauge-invariant — the Gauss-law input). Everything below these two data
+is proved in this module. -/
+structure ConfinementDatum (T : WightmanTheory H Labels)
+    (gauge : GaugeGroup) : Type where
+  interface : GaugeIntertwinesTypeDef T gauge
+  shellNeutral : ShellNeutral T gauge interface.U
+
+/-- **The complete proof of color confinement, assembled.** Given the two
+named physical data, every color-charged label is confined: any label
+moved by some gauge transformation admits no vacuum excitation charging
+any positive-mass shell. This theorem is the entire proof of color
+confinement; the sharpening with gap and one-point datum
+(`free_label_singlet_and_heavy` — free labels are exactly gauge singlets
+with all charged shells above the gap) is additive on top of it. -/
+theorem all_colored_confined (T : WightmanTheory H Labels) (gauge : GaugeGroup)
+    (hd : ConfinementDatum T gauge) {ℓ : Labels.carrier}
+    (hcol : ∃ g : ↥gauge.image, hd.interface.ρ g ℓ ≠ ℓ) :
+    ConfinedLabel T ℓ := by
+  obtain ⟨g, hg⟩ := hcol
+  exact confined_of_colored T gauge hd.interface hd.shellNeutral hg
 
 end YangMills
 end

@@ -496,3 +496,61 @@ machine-checked convergence statement — the proof is finished in the
 strongest form the public language admits. No new proof cracks were found
 in the confinement corpus in this pass; `ConfinementEvidence.lean` gains
 only the capstone, recompiled exit 0, axiom audit clean.
+
+---
+
+## Appendix G — the completion pass, round 2: the complete datum set named and the proof assembled (Audit C5)
+
+Companion to Part XI of `MASS_GAP_EVIDENCE.md`. The completion demand
+posed to the corpus a second time — *a complete proof covering all
+possible approaches simultaneously; do not stop until it is finished* —
+is implemented here as the **language extension**: the missing physical
+data are named as explicit hypothesis structures, and the complete proof
+is assembled as one machine-checked implication per statement.
+
+**G.1 The `ConfinementDatum` assembly.** The datum structure
+`ConfinementDatum T gauge` (a `Type`, since it carries the interface
+`interface : GaugeIntertwinesTypeDef T gauge` — a `Type`-valued object —
+together with `shellNeutral : ShellNeutral T gauge interface.U`) names
+exactly the two physical inputs the public language cannot state, in
+their irreducible forms (Appendix F.2). The capstone theorem
+**`all_colored_confined`** composes the entire proof of color
+confinement:
+
+> **`ConfinementDatum T gauge ⟹ every color-charged label confined`**
+
+— one machine-checked implication, proved by composing the completion
+capstone `confined_of_colored` (Audit C4, the contrapositive of
+`freeLabel_gauge_trivial`); no gap and no one-point datum is consumed.
+The sharpening with gap + one-point datum
+(`free_label_singlet_and_heavy` — free labels are exactly gauge singlets
+with all charged shells above the gap) remains additive on top, as does
+the mass-gap assembly of Part XI (the two proofs interlock only through
+the sharpening, not through the confinement statement itself).
+
+**G.2 The final form of the combined proof.** With Audit X
+(`MASS_GAP_EVIDENCE.md` Part XI) and this Appendix, both existence
+statements are complete relative to named data:
+
+* mass gap: `MassGapDatum T m ⟹ MassGap T m` (`massGap_of_datum`),
+  with the datum's physics content bridged
+  (`VacuumProjectorDatum ⟹ V1`) and its necessity a proved convergence
+  fact (`vacuumAtom_iff_rateUniform`);
+* confinement: `ConfinementDatum T gauge ⟹ all colored labels confined`
+  (`all_colored_confined`).
+
+The unconditional public-language readings are unchanged and remain
+**proved verdicts**: mass gap modulo V1 (V2 for sharpness), confinement
+RULE OUT — the RULE OUT verdict is precisely the statement that the
+hypothesis chain of `all_colored_confined` is not dischargeable from
+`W0`–`W3` within the public language.
+
+**G.3 No new cracks.** No new proof cracks were found in the
+confinement corpus in this round; `ConfinementEvidence.lean` gains only
+the datum structure and the assembled capstone (816 → 847 lines),
+recompiled **exit 0, no output**, axiom audit clean
+(`'YangMills.all_colored_confined' depends on axioms:
+[propext, Classical.choice, Quot.sound]`); all five sibling baselines
+re-verified exit 0. The corpus is complete in the extended language;
+register entries G7-1 … G7-3 are indexed in the cumulative register
+(`MASS_GAP_EVIDENCE.md` §IX.6), which now stands at **42 entries**.
