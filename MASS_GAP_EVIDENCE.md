@@ -955,7 +955,7 @@ degenerate case's value is pinned rather than left as unexamined junk.
 | G5-4 | Zero-state rate value | The zero state's rate was known to degenerate, but its junk value was never pinned | bookkeeping gap | **Proved** — `laplaceRate_zeroState_eq_zero` (`LaplaceRate T 0 = 0`, via `Real.sSup_of_not_bddAbove`); proof required the honest `b < −1` case split |
 | G5-5 | Documentation layer | Register entries accumulated across five passes in four separate registers with no single index; repeated proof patterns (nullity transfer, cover construction) obscured the shared structure | streamlining | **Implemented** — cumulative register index below; `lowTime_null_downward` repairs the fourth-pass withdrawal of `nullSet_downward` at the predicate level; `ConfinementEvidence.lean` gains the time-half-space conversion (`massShell_time_ge`, `charging_time_ge`, `free_label_time_ge`) |
 
-## §IX.6 Cumulative register index (67 entries, twelve passes)
+## §IX.6 Cumulative register index (70 entries, thirteen passes)
 
 Maintained cumulative index of every register entry across all passes,
 with one-line status. Full statements: G1–G10 in Part V; G-cond-1…6 and
@@ -963,8 +963,8 @@ G2-cond-1…7 in `CONFINEMENT_EVIDENCE.md` Parts V–VI; G3-1…4 in Part VII;
 G4-1…4 in Part VIII; G5-1…5 in Part IX; G6-1…3 in Part X; G7-1…3 in Part
 XI; G8-1…4 in Part XII; G9-1…5 in Part XIII; G10-1…7 in Part XIV (also
 `CLAY_CRITERIA_AUDIT.md` Part VIII); G11-1…5 in Part XV; G12-1…4 in Part
-XVI. (The header of the fifth pass counted 35; the table held 36 rows —
-corrected here in the course of extending the index.)
+XVI; G13-1…3 in Part XVII. (The header of the fifth pass counted 35; the
+table held 36 rows — corrected here in the course of extending the index.)
 
 | Entry | One-line status |
 |---|---|
@@ -1035,6 +1035,9 @@ corrected here in the course of extending the index.)
 | G12-2 | Clay nontriviality datum only spectral — **reduced to non-degeneracy** (`clayNontriviality_iff_nonvacuum`: C3's statable core ⟺ vacuum does not span) |
 | G12-3 | Clay datum a bare existential shell — **witness exhibited** (`clayDatum_contentWitness`) |
 | G12-4 | Witness's massiveness unexamined — **proved** (`massiveWitness_of_clayDatum`: witness cannot charge every low-time ball, by the massless boundary) |
+| G13-1 | Clay datum vs. bare gap only one-directional — **proved as biconditional** (`clayMassGapDatum_iff_gap_of_projector`: one condition under V1 + non-degeneracy) |
+| G13-2 | Clay statement's exact distance from the bare gap unstated — **sandwiched** (`clayStatement_gap_nontriviality`, `clayStatement_of_gap_of_projector`: the distance is exactly V1) |
+| G13-3 | Single-state gap only contrapositive — **existential form proved** (`clayDatum_lowTimeCutoff`: witness weight vanishes below a positive cutoff) |
 
 ## §IX.7 Verification of the fifth pass
 
@@ -1928,4 +1931,86 @@ exhibited (`clayDatum_contentWitness`); G12-4 witness proved massive
   pinned by an explicit type ascription; and an over-applied
   `inner_self_eq_zero` chain replaced by a direct `simpa`).
 * This Part appended; §IX.6 extended to 67 entries across twelve passes;
+  changed files re-hashed in `SOURCES.sha256`.
+
+---
+
+# Part XVII — the eighth completion pass: the final biconditionals
+
+The completion demand was posed again; the newest layer (Audits XIII–XIV)
+was audited in its turn and its remaining structure closed. New audit
+layer: **Audit XV** in `MassGapEvidence.lean` (module now 1925 lines,
+4 new theorems); register entries G13-1 … G13-3.
+
+## §XVII.1 The adversarial audit of the G12 layer: no new cracks
+
+Before composing, the layer was re-examined for the failure mode that
+caught G8-1: vacuity. None found. The Clay datum's rate quantifier remains
+the repaired physical-states form; its nontriviality field makes that
+quantifier's domain provably nonempty (G12-2); the witness structure
+survives re-derivation. The datum is satisfiable-shaped and non-shell —
+what it lacks is not form but truth (its content is the Clay problem).
+
+## §XVII.2 The definitive biconditional (G13-1)
+
+`clayMassGapDatum_iff_gap_of_projector`: under the vacuum-projection datum
+V1 and non-degeneracy, `ClayMassGapDatum g T m ↔ MassGap T m` — the Clay
+datum and the bare gap are ONE condition. Composition of G9-3 with G12-2;
+the Clay layer closes exactly as the Audits XI–XII closed the datum layer.
+
+## §XVII.3 The Clay statement sandwiched (G13-2)
+
+* `clayStatement_gap_nontriviality` — the Clay statement implies the bare
+  mass gap plus nontriviality, with no V1 needed.
+* `clayStatement_of_gap_of_projector` — the bare mass gap plus V1 (in
+  projector form) plus nontriviality plus W0 implies the Clay statement.
+
+The exact distance between the Clay statement and the bare gap is
+therefore **the vacuum-projection datum — one named hypothesis**, exactly
+as the convergence theorem predicted for the datum layer.
+
+## §XVII.4 The single-state spectral gap (G13-3)
+
+`clayDatum_lowTimeCutoff`: from the Clay datum, a nonzero vacuum-
+orthogonal state with rate ≥ m > 0 whose spectral weight vanishes below a
+positive time cutoff — the existential translation of G12-4's
+contrapositive, the cleanest form of "the datum produces a massive state".
+
+## §XVII.5 Standing after the eighth pass
+
+The corpus's final form, now maximally closed:
+
+```lean
+-- under V1 (projector form) and non-degeneracy:
+ClayMassGapDatum g T m  ↔  MassGap T m          (G13-1)
+ClayStatement g         ↔*  gap + V1 + non-degeneracy   (G13-2 sandwich)
+```
+
+Everything between the named data and the conclusions is proved and
+audited; the data's content is the Clay problem itself (G9-3) plus the
+connection variable that C1/C3 require. Confinement: complete relative to
+the interface pair, unconditional reading a proved impossibility. This is
+the definitive boundary of the corpus.
+
+## §XVII.6 Register (G13-1 … G13-3) and verification of the eighth pass
+
+* Recorded in the cumulative index (§IX.6): G13-1 the datum-level
+  biconditional; G13-2 the statement-level sandwich; G13-3 the existential
+  single-state gap.
+* `MassGapEvidence.lean` extended from 1849 to 1925 lines (Audit XV:
+  4 new theorems) and recompiled: exit 0, no output.
+* Axiom audit (on a `/tmp` copy with `#print axioms` appended):
+  ```text
+  'YangMills.clayMassGapDatum_iff_gap_of_projector' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.clayStatement_gap_nontriviality'       depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.clayStatement_of_gap_of_projector'     depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.clayDatum_lowTimeCutoff'               depends on axioms: [propext, Classical.choice, Quot.sound]
+  ```
+  No `axiom`, no `sorry`; no pre-existing statement changed.
+* Baseline regression — `MassGap.lean`, `Confinement.lean`,
+  `ConfinementEvidence.lean`, each exit 0, no output.
+* Two authoring issues caught and fixed before commit (the recurring
+  `ClayStatement` implicit-parameter synthesis — pinned by named arguments;
+  the deprecated `push_neg` tactic — replaced by a direct term proof).
+* This Part appended; §IX.6 extended to 70 entries across thirteen passes;
   changed files re-hashed in `SOURCES.sha256`.

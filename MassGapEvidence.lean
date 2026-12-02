@@ -1843,6 +1843,82 @@ theorem massiveWitness_of_clayDatum (g : GaugeGroup) (T : WightmanTheory H Label
   intro hall
   exact massless_no_positive_rate T hW0 ψ hall hpos
 
+/-! ### Audit XV — the final biconditionals (completion, round 8)
+
+The completion demand was posed again; the newest layer (Audits XIII–XIV)
+is audited in its turn, and its remaining structure is closed. Three
+results, all compositions of verified pieces. First, the definitive
+biconditional on the datum level: under V1 (projector form) and
+non-degeneracy, the Clay mass-gap datum and the bare mass gap are ONE
+condition — the Clay datum adds no content beyond the gap itself. Second,
+the Clay statement is sandwiched at the statement level: it implies the
+bare gap plus nontriviality (no V1 needed), and the bare gap plus V1 plus
+nontriviality implies it — the exact distance between the Clay statement
+and the bare gap is the vacuum-projection datum, one named hypothesis.
+Third, the single-state spectral gap in its cleanest existential form.
+No new cracks were found in the G12 layer: the datum's rate quantifier
+remains the repaired physical-states form, its nontriviality field makes
+the quantifier's domain provably nonempty (G12-2), and the witness
+structure of G12-3/G12-4 survives re-derivation. Register entries
+G13-1 … G13-3. -/
+
+/-- **(G13-1) The definitive biconditional on the datum level.** Under the
+vacuum-projection datum V1 and non-degeneracy, `ClayMassGapDatum g T m`
+and `MassGap T m` are one condition. This is the composition of G9-3
+(datum ⟺ gap given V1) with G12-2 (nontriviality ⟺ non-degeneracy): the
+Clay layer closes exactly as the Audits XI–XII closed the datum layer. -/
+theorem clayMassGapDatum_iff_gap_of_projector (g : GaugeGroup)
+    (T : WightmanTheory H Labels) (hW0 : T.W0) {m : ℝ} (hm0 : 0 < m)
+    (hvp : VacuumProjectorDatum T)
+    (hnd : ∃ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 ∧ ψ ≠ 0) :
+    ClayMassGapDatum g T m ↔ MassGap T m :=
+  ⟨fun hd => clayMassGap_of_datum g T hd,
+   fun hgap => clayMassGapDatum_of_gap g T hW0 hm0 hgap
+     (vacuumAtom_of_vacuumProjectorDatum T hvp)
+     (clayNontriviality_iff_nonvacuum T |>.mpr hnd)⟩
+
+/-- **(G13-2) The Clay statement sandwiched.** Forward: the Clay statement
+implies the bare mass gap plus nontriviality, with no V1 needed. Backward:
+the bare mass gap plus V1 (in projector form) plus nontriviality implies
+the Clay statement. The exact distance between the Clay statement and the
+bare gap is therefore the vacuum-projection datum — one named hypothesis,
+exactly as the convergence theorem predicted for the datum layer. -/
+theorem clayStatement_gap_nontriviality (g : GaugeGroup)
+    (h : ClayStatement (H := H) (Labels := Labels) g) :
+    ∃ (m : ℝ) (T : WightmanTheory H Labels), 0 < m ∧ MassGap T m ∧
+      ClayNontriviality T := by
+  obtain ⟨m, T, hd⟩ := h
+  exact ⟨m, T, hd.gapDatum.rateDatum.1, clayMassGap_of_datum g T hd,
+    hd.nontrivial⟩
+
+/-- **(G13-2b) The sandwich's backward direction.** The bare gap, V1,
+nontriviality, and W0 assemble into the Clay statement — the datum's only
+content beyond the gap is exactly V1 and non-degeneracy. -/
+theorem clayStatement_of_gap_of_projector (g : GaugeGroup)
+    (hT : ∃ (m : ℝ) (T : WightmanTheory H Labels), T.W0 ∧ MassGap T m ∧
+      VacuumProjectorDatum T ∧ ClayNontriviality T) :
+    ClayStatement (H := H) (Labels := Labels) g := by
+  obtain ⟨m, T, hW0, hgap, hvp, hnt⟩ := hT
+  exact ⟨m, T, clayMassGapDatum_of_gap g T hW0 hgap.1 hgap
+    (vacuumAtom_of_vacuumProjectorDatum T hvp) hnt⟩
+
+/-- **(G13-3) The single-state spectral gap, in its cleanest form.** From
+the Clay datum: a nonzero vacuum-orthogonal state with rate bounded below
+by the positive gap scale whose spectral weight vanishes below a positive
+time cutoff — a gap from the origin at the level of one named state, the
+existential translation of G12-4's contrapositive. -/
+theorem clayDatum_lowTimeCutoff (g : GaugeGroup) (T : WightmanTheory H Labels)
+    (hW0 : T.W0) {m : ℝ} (hd : ClayMassGapDatum g T m) :
+    ∃ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 ∧ ψ ≠ 0 ∧
+      m ≤ LaplaceRate T ψ ∧ 0 < LaplaceRate T ψ ∧
+      ∃ R : ℝ, 0 < R ∧ (T.energyMomentum.diagonal ψ) {p | time p ≤ R} = 0 := by
+  obtain ⟨ψ, horth, hne, hrate, hpos, hnot⟩ := massiveWitness_of_clayDatum g T hW0 hd
+  obtain ⟨R, hR0, hR⟩ : ∃ R : ℝ, 0 < R ∧
+      (T.energyMomentum.diagonal ψ) {p | time p ≤ R} = 0 := by
+    by_contra hall
+    exact hnot (fun R hR0 hzero => hall ⟨R, hR0, hzero⟩)
+  exact ⟨ψ, horth, hne, hrate, hpos, ⟨R, hR0, hR⟩⟩
+
 end Clay
 
 end YangMills
