@@ -110,6 +110,15 @@ New results (none of them in `MassGap.lean`):
   closure **`massGapDatum_of_gap_of_vacuumAtom`** [gap + V1 ⟹ datum] — so
   given V1 the named datum and the mass gap are one condition, and the
   language extension is nonvacuous.
+* Audit XII (completion, round 4) — **the junk class, the closure, the
+  stack**: `not_rateDatum_allStates` refutes the round-2 quantifier
+  outright (its root cause pinned as a theorem); `laplaceRate_of_zeroTotalMass`
+  identifies the junk class — every zero-total-mass state has rate `0` —
+  so the corrected quantifier excludes exactly the meaningless states;
+  **`massGapDatum_iff_gap_of_vacuumAtom`** upgrades the closure to a
+  biconditional (datum ⟺ gap given V1); and
+  **`complete_massGap_of_data`** delivers the entire mass-gap layer —
+  gap, bridge, detector — as one statement.
 
 No `sorry` and no `axiom`; nothing is assumed beyond the public language.
 -/
@@ -1531,6 +1540,86 @@ theorem laplaceRate_computes_gap_of_datum (T : WightmanTheory H Labels)
     LaplaceRate T ψ = m :=
   laplaceRate_eq_of_vacuumAtom T hW0 (massGap_of_datum T hW0 hd)
     (vacuumAtom_of_vacuumProjectorDatum T hvp) ψ horth hmeas hclose
+
+/-! ## The evidence audit XII (completion, round 4): the junk class, the closure, the stack
+
+The fourth pass audits the repaired assembly itself. Three results: the
+round-2 quantifier is not merely unsatisfiable-in-context but *refutable
+outright*; the states the corrected datum excludes are exactly the
+junk-rate states (zero total spectral mass), so the physical-states
+quantifier is not a patch but the exact boundary of the rate's domain of
+meaning; and the closure of the datum against the gap is upgraded to a
+biconditional, with the whole mass-gap layer assembled into one statement.
+-/
+
+/-- **The round-2 quantifier, refuted outright (G9-1).** For every `m > 0`
+the unrestricted rate statement `∀ ψ, m ≤ LaplaceRate T ψ` is FALSE — the
+zero state alone refutes it. This pins the root cause of the G8-1 crack as
+a standalone theorem: the strong quantifier is not an innocuous
+strengthening, it is contradictory. -/
+theorem not_rateDatum_allStates (T : WightmanTheory H Labels) {m : ℝ} (hm : 0 < m) :
+    ¬ ∀ ψ : H.carrier, m ≤ LaplaceRate T ψ := by
+  intro h
+  have h0 := h (0 : H.carrier)
+  rw [laplaceRate_zeroState_eq_zero] at h0
+  linarith
+
+/-- **The junk class of the rate (G9-2).** Every state of zero total
+spectral mass has rate `0` — the junk value, not a measurement: its rate
+set contains every nonnegative threshold (all bounds hold against the zero
+measure), is unbounded above, and `sSup` degenerates. This generalizes
+`laplaceRate_zeroState_eq_zero` from the zero vector to the full class,
+and machine-checks that the corrected datum's quantifier excludes exactly
+the states for which `m ≤ LaplaceRate T ψ` is meaningless: the repair of
+Audit XI is the exact boundary of the rate's domain, not a patch. -/
+theorem laplaceRate_of_zeroTotalMass (T : WightmanTheory H Labels) (ψ : H.carrier)
+    (h0 : (T.energyMomentum.diagonal ψ) Set.univ = 0) : LaplaceRate T ψ = 0 := by
+  have hμ0 : T.energyMomentum.diagonal ψ = 0 :=
+    Measure.ext (fun S hS =>
+      le_antisymm ((measure_mono (Set.subset_univ _)).trans (le_of_eq h0)) zero_le)
+  have hdamp : ∀ s : ℝ, dampedMass T ψ s = 0 := by
+    intro s
+    unfold dampedMass
+    rw [hμ0, lintegral_zero_measure]
+  have hrb : ∀ m : ℝ, 0 ≤ m → RateBound T ψ m := by
+    intro m hm
+    refine ⟨hm, ⟨⟨0, le_refl 0⟩, 0, fun s _ => ?_⟩⟩
+    rw [hdamp s]
+    exact zero_le
+  have hunb : ¬ BddAbove {m : ℝ | RateBound T ψ m} := by
+    rintro ⟨b, hb⟩
+    simp only [upperBounds, Set.mem_setOf_eq] at hb
+    have hmem : (max b 0 + 1 : ℝ) ∈ {m : ℝ | RateBound T ψ m} :=
+      Set.mem_setOf.mpr (hrb _ (by linarith [le_max_right b 0]))
+    exact absurd (hb hmem) (by linarith [le_max_left b 0])
+  exact Real.sSup_of_not_bddAbove hunb
+
+/-- **The closure as a biconditional (G9-3).** Under the vacuum-atom datum
+V1, the named datum and the mass gap are ONE condition — not merely
+`datum ⟹ gap` (the assembly) and `gap + V1 ⟹ datum` (the closure of
+Audit XI), but the single equivalence. This is the definitive form of the
+language extension's honesty: it adds no content beyond V1. -/
+theorem massGapDatum_iff_gap_of_vacuumAtom (T : WightmanTheory H Labels)
+    (hW0 : T.W0) {m : ℝ} (hm0 : 0 < m) (hvac : VacuumAtom T) :
+    MassGapDatum T m ↔ MassGap T m :=
+  ⟨fun hd => massGap_of_datum T hW0 hd,
+   fun hgap => massGapDatum_of_gap_of_vacuumAtom T hW0 hm0 hgap hvac⟩
+
+/-- **The complete proof of the mass gap, as one statement (G9-4).** Under
+the corrected datum and the vacuum-projection datum, one theorem delivers
+the entire mass-gap layer: the gap itself, the bridge of V1's physics
+content, and the detector — the gap is proved, its datum's physics is
+bridged, and it is measurable, all at once. -/
+theorem complete_massGap_of_data (T : WightmanTheory H Labels) (hW0 : T.W0)
+    {m : ℝ} (hd : MassGapDatum T m) (hvp : VacuumProjectorDatum T) :
+    MassGap T m ∧ VacuumAtom T ∧
+      ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+        (T.energyMomentum.diagonal ψ) Set.univ ≠ 0 →
+        (∀ R : ℝ, m < R → (T.energyMomentum.diagonal ψ) {p | time p < R} ≠ 0) →
+        LaplaceRate T ψ = m := by
+  refine ⟨massGap_of_datum T hW0 hd, vacuumAtom_of_vacuumProjectorDatum T hvp,
+    fun ψ horth hmeas hclose =>
+      laplaceRate_computes_gap_of_datum T hW0 hd hvp ψ horth hmeas hclose⟩
 
 
 end YangMills

@@ -604,3 +604,42 @@ gains only `confined_iff_heavyNull` (847 → 881 lines), recompiled
 re-verified exit 0. Register entries for this pass: G8-1 … G8-4, indexed
 in the cumulative register (`MASS_GAP_EVIDENCE.md` §IX.6), which now
 stands at **46 entries**.
+
+---
+
+## Appendix I — the fourth completion pass: the whole confinement layer in one statement (Audit C7)
+
+Companion to Part XIII of `MASS_GAP_EVIDENCE.md`. The fourth pass audits
+the third pass's repair and finishes the remaining structure. On the
+confinement side it delivers the missing single-statement assembly.
+
+**I.1 The complete proof as one statement (`complete_confinement_of_data`,
+G9-5).** Under the full datum set — the interface pair
+(`ConfinementDatum`: interface + shell neutrality, the Gauss-law route)
+together with the gap (`GapCondition T m`) and the one-point datum
+(`VacuumCentered T ℓ`, the spectral route) — one theorem delivers, for a
+color-charged label `ℓ`:
+
+> **`ConfinedLabel T ℓ` ∧ (∀ μ > m, ∀ f, shell μ null)**
+
+— confinement *and* the spectral route's right-hand side, both routes
+composed once and for all in a single machine-checked conclusion. The
+proof consumes `all_colored_confined` and the route convergence
+`confined_iff_heavyNull` (Appendix H).
+
+**I.2 Standing of the corpus after the fourth pass.** The mass-gap side
+gains the junk-class theorem (the corrected quantifier is proved exact —
+it excludes precisely the meaningless states), the round-2 quantifier's
+standalone refutation, the closure as a biconditional, and the one-
+statement assembly (`complete_massGap_of_data`). The confinement side
+gains the one-statement assembly. No new cracks were found in either
+module in this pass. The unconditional readings remain proved verdicts:
+confinement RULE OUT as a public-language derivation.
+
+**I.3 Verification.** `ConfinementEvidence.lean` — 881 → 903 lines,
+recompiled **exit 0, no output**; axiom audit clean
+(`'YangMills.complete_confinement_of_data' depends on axioms:
+[propext, Classical.choice, Quot.sound]`); all five sibling baselines
+re-verified exit 0. Register entries for this pass: G9-1 … G9-5, indexed
+in the cumulative register (`MASS_GAP_EVIDENCE.md` §IX.6), which now
+stands at **51 entries**.

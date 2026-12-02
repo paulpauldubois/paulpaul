@@ -32,6 +32,11 @@ New results (none of them in `Confinement.lean`):
   confinement-side analogue of the mass-gap convergence theorem; every
   approach to confinement passes through exactly two named data (the
   interface pair, or the gap-plus-V1 pair).
+* Completion pass, round 4 (Audit C7) — **the complete proof as one
+  statement**: **`complete_confinement_of_data`** consumes the full datum
+  set (interface pair + gap + one-point datum) and delivers, for a
+  color-charged label, confinement AND heavy-shell nullity in a single
+  machine-checked conclusion — both routes composed once and for all.
 * Fifth pass (Audit C3) — **shells live at and above their mass**:
   `massShell_time_ge` (on the forward cone a `μ`-shell sits at times ≥ μ),
   `charging_time_ge` (shell charging reaches the time half-space `{time ≥ μ}`
@@ -876,6 +881,23 @@ theorem confined_iff_heavyNull (T : WightmanTheory H Labels) {m : ℝ}
   · intro h hfree
     obtain ⟨μ, hmμ, f, hne⟩ := (freeLabel_iff_heavyCharging T hmg hvc).mp hfree
     exact hne (h μ hmμ f)
+
+/-- **The complete proof of color confinement, as one statement (G9-5,
+Audit C7).** Under the full datum set — the interface pair (Gauss-law
+route) together with the gap and the one-point datum (spectral route) —
+one theorem delivers the entire confinement layer for a color-charged
+label: it is confined, AND its heavy-shell nullity holds (the spectral
+route's right-hand side). Both routes to confinement are consumed in a
+single machine-checked conclusion. -/
+theorem complete_confinement_of_data (T : WightmanTheory H Labels)
+    (gauge : GaugeGroup) (hd : ConfinementDatum T gauge) {m : ℝ}
+    (hmg : GapCondition T m) {ℓ : Labels.carrier}
+    (hcol : ∃ g : ↥gauge.image, hd.interface.ρ g ℓ ≠ ℓ)
+    (hvc : VacuumCentered T ℓ) :
+    ConfinedLabel T ℓ ∧ (∀ μ : ℝ, m < μ → ∀ f : TestFunction,
+      (T.energyMomentum.diagonal (excitation T ℓ f)) (massShell μ) = 0) := by
+  have hc := all_colored_confined T gauge hd hcol
+  exact ⟨hc, (confined_iff_heavyNull T hmg hvc).mp hc⟩
 
 end YangMills
 end
