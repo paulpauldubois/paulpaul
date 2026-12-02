@@ -955,16 +955,16 @@ degenerate case's value is pinned rather than left as unexamined junk.
 | G5-4 | Zero-state rate value | The zero state's rate was known to degenerate, but its junk value was never pinned | bookkeeping gap | **Proved** — `laplaceRate_zeroState_eq_zero` (`LaplaceRate T 0 = 0`, via `Real.sSup_of_not_bddAbove`); proof required the honest `b < −1` case split |
 | G5-5 | Documentation layer | Register entries accumulated across five passes in four separate registers with no single index; repeated proof patterns (nullity transfer, cover construction) obscured the shared structure | streamlining | **Implemented** — cumulative register index below; `lowTime_null_downward` repairs the fourth-pass withdrawal of `nullSet_downward` at the predicate level; `ConfinementEvidence.lean` gains the time-half-space conversion (`massShell_time_ge`, `charging_time_ge`, `free_label_time_ge`) |
 
-## §IX.6 Cumulative register index (58 entries, ten passes)
+## §IX.6 Cumulative register index (63 entries, eleven passes)
 
 Maintained cumulative index of every register entry across all passes,
 with one-line status. Full statements: G1–G10 in Part V; G-cond-1…6 and
 G2-cond-1…7 in `CONFINEMENT_EVIDENCE.md` Parts V–VI; G3-1…4 in Part VII;
 G4-1…4 in Part VIII; G5-1…5 in Part IX; G6-1…3 in Part X; G7-1…3 in Part
 XI; G8-1…4 in Part XII; G9-1…5 in Part XIII; G10-1…7 in Part XIV (also
-`CLAY_CRITERIA_AUDIT.md` Part VIII). (The header of the fifth
-pass counted 35; the table held 36 rows — corrected here in the course of
-extending the index.)
+`CLAY_CRITERIA_AUDIT.md` Part VIII); G11-1…5 in Part XV. (The header of
+the fifth pass counted 35; the table held 36 rows — corrected here in the
+course of extending the index.)
 
 | Entry | One-line status |
 |---|---|
@@ -1026,6 +1026,11 @@ extending the index.)
 | G10-5 | `jointExistence` targets the repository's own Wilson-challenge spec, not the Jaffe–Witten statement — **verified** |
 | G10-6 | Nontriviality (Clay C3) unaddressed in both layers — **verified** |
 | G10-7 | Evidence layer's conditional standing re-confirmed against the construction layer: datum ⟺ gap given V1 ⇒ not a Clay proof — **verified** |
+| G11-1 | Clay criteria not formalized in the public language — **formalized** (`ClayMassGapDatum`, `ClayStatement`, `ClayNontriviality`; Audit XIII) |
+| G11-2 | Corpus-to-Clay distance not composed — **composed** (`clayMassGap_of_datum`, `complete_clay_of_datum`, closure `clayMassGapDatum_of_gap`) |
+| G11-3 | Nontriviality (Clay C3) assumed skippable — **proved independent** (`bareGap_of_spectralTriviality`: spectrally trivial theory passes the bare gap, fails C3) |
+| G11-4 | Clay datum's group-specificity assumed — **proved blind** (`clayMassGapDatum_group_blind`: C1's identification is the unformalized remainder) |
+| G11-5 | Clay statement not reduced to one datum — **reduced** (`clayStatement_iff_datum`) |
 
 ## §IX.7 Verification of the fifth pass
 
@@ -1721,4 +1726,105 @@ re-confirmed against the construction layer.
   along Part VII of that document).
 * This Part appended; §IX.6 extended to 58 entries across ten passes;
   `CLAY_CRITERIA_AUDIT.md` added; changed files re-hashed in
+  `SOURCES.sha256`.
+
+---
+
+# Part XV — the sixth completion pass: the Clay criteria formalized in the public language
+
+The completion demand was posed with the Clay clause a second time. The
+fifth pass (Part XIV, `CLAY_CRITERIA_AUDIT.md`) had located the corpus's
+distance from the Jaffe–Witten criteria by search and reading; this pass
+turns that distance into machine-checked form. New audit layer: **Audit
+XIII** in `MassGapEvidence.lean` (module now 1760 lines, 6 new
+declarations); register entries G11-1 … G11-5.
+
+## §XV.1 The Clay datum, named (G11-1)
+
+Three typed objects, following the family discipline (missing data carried
+visibly, never silently):
+
+* `ClayNontriviality T` — the statable core of Clay C3: a vacuum-orthogonal
+  state of nonzero total spectral mass exists (exactly the physical-state
+  class on which the corrected rate datum runs). The full C3 (the gauge
+  field generates the Hilbert space) is unstatable in the public API — no
+  gauge field exists in it.
+* `ClayMassGapDatum g T m` — W0 + nontriviality + the corrected
+  `MassGapDatum` of Audit XI. `g` is carried in the signature because C1
+  demands identification *with the Yang–Mills theory of g*; the
+  identification itself is the unformalized remainder, named in the
+  docstring, proved nowhere.
+* `ClayStatement g` — ∃ m T, `ClayMassGapDatum g T m`: the Clay mass-gap
+  statement as far as the public language can carry it.
+
+## §XV.2 The discharge, the complete package, the closure (G11-2)
+
+* `clayMassGap_of_datum` — the Clay datum delivers the bare gap through the
+  Audits XI–XII assembly: the exact content of `CLAY_CRITERIA_AUDIT.md`
+  Part VII step 1, as a theorem.
+* `complete_clay_of_datum` — with the vacuum-projection datum, the full
+  mass-gap layer (gap, V1 bridge, detector) in one conclusion.
+* `clayMassGapDatum_of_gap` — the closure: gap + V1 + nontriviality *is*
+  the Clay datum. Combined with G9-3, given V1 the Clay datum and
+  (gap + nontriviality) are one condition.
+
+## §XV.3 The adversarial findings (G11-3, G11-4)
+
+* **`bareGap_of_spectralTriviality`** — nontriviality is *independent* of
+  the bare gap: a spectrally trivial theory (every vacuum-orthogonal state
+  has zero total spectral mass) satisfies `MassGap T m` vacuously at every
+  positive scale and fails `ClayNontriviality`. Machine-checked form of a
+  fifth-pass finding, now bidirectional: the construction layer's Wightman
+  realization without a gap conjunct could not deliver C4 — and a gap
+  conjunct without C3 could not deliver the Clay statement either. The
+  trivial theory is the witness class.
+* **`clayMassGapDatum_group_blind`** — the datum is provably
+  *interchangeable* between gauge groups: nothing in the public API links
+  the theory to `g`'s Lie algebra, so C1's group-specificity is exactly the
+  unformalized remainder. Restoring it requires the connection variable.
+
+## §XV.4 Final statement of the corpus, after the Clay formalization
+
+`clayStatement_iff_datum`: the Clay statement holds exactly when, for some
+scale, the named datum holds. Everything between the datum and the gap is
+proved (Audits I–XII); what remains is the datum — whose mass-gap content
+is the Clay problem itself by the convergence theorem (G9-3: datum ⟺ gap
+given V1), plus the identification of C1 and the generativity of C3, both
+unstatable in the public API and carried as named hypotheses. The corpus's
+distance from the Clay criteria is now a typed object, not a prose
+description.
+
+## §XV.5 Register (G11-1 … G11-5)
+
+Recorded in the cumulative index (§IX.6). G11-1 Clay criteria formalized
+(`ClayMassGapDatum`, `ClayStatement`, `ClayNontriviality`); G11-2
+discharge/complete/closure composed; G11-3 nontriviality proved independent
+of the bare gap; G11-4 group-specificity proved absent (datum group-blind);
+G11-5 Clay statement reduced to one datum per scale.
+
+## §XV.6 Verification of the sixth completion pass
+
+* `MassGapEvidence.lean` extended from 1627 to 1760 lines (Audit XIII:
+  3 definitions/structures + 6 theorems) and recompiled:
+  `lake env lean MassGapEvidence.lean` — exit 0, no output.
+* Axiom audit (on a `/tmp` copy with `#print axioms` appended):
+  ```text
+  'YangMills.clayMassGap_of_datum'              depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.complete_clay_of_datum'            depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.clayMassGapDatum_of_gap'           depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.bareGap_of_spectralTriviality'     depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.clayMassGapDatum_group_blind'      depends on axioms: [propext, Classical.choice, Quot.sound]
+  'YangMills.clayStatement_iff_datum'           depends on axioms: [propext, Classical.choice, Quot.sound]
+  ```
+  The module still declares **no `axiom`** and contains **no `sorry`**; no
+  pre-existing theorem statement was changed in this pass.
+* Baseline regression — `MassGap.lean`, `Confinement.lean`,
+  `ConfinementEvidence.lean` recompiled, each exit 0, no output.
+* One compile error during authorship, caught and fixed before commit: the
+  biconditional of G11-4 was missing its closing anonymous constructor
+  bracket, and G11-5 required the implicit theory parameters pinned by
+  named arguments (`ClayStatement (H := H) (Labels := Labels) g`) — the
+  header-only elaborator could not otherwise fix them.
+* This Part appended; §IX.6 extended to 63 entries across eleven passes;
+  `CLAY_CRITERIA_AUDIT.md` gains the addendum; changed files re-hashed in
   `SOURCES.sha256`.

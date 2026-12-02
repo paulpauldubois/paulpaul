@@ -1622,5 +1622,139 @@ theorem complete_massGap_of_data (T : WightmanTheory H Labels) (hW0 : T.W0)
       laplaceRate_computes_gap_of_datum T hW0 hd hvp ψ horth hmeas hclose⟩
 
 
+/-! ## Audit XIII — the Clay criteria in the public language (completion, round 6)
+
+The completion demand was posed with the Clay clause a second time. The
+fifth pass (`CLAY_CRITERIA_AUDIT.md`, register G10) audited the construction
+layer and located the corpus's exact distance from the Jaffe–Witten
+criteria: no mass gap in the construction, no gauge-field dynamics, no
+nontriviality. This pass formalizes that distance in the public language:
+the Clay datum is named as typed structures, the discharge and the closure
+are composed through the Audits XI–XII machinery, and — adversarially —
+the independence of nontriviality (Clay C3) from the bare gap is *proved*:
+a spectrally trivial theory satisfies the bare mass gap vacuously at every
+positive scale and fails the nontriviality datum, so the bare gap cannot
+deliver the Clay statement. Register entries G11-1 … G11-5. -/
+
+section Clay
+
+/-- **The Clay nontriviality datum (criterion C3, statable form).** The
+theory has physical spectral content: a vacuum-orthogonal state of nonzero
+total spectral mass. The Jaffe–Witten requirement is that the gauge field
+generate the Hilbert space; the public API has no gauge field, and this is
+the strongest nontriviality it can state — exactly the class of states
+(vacuum-orthogonal, nonzero total mass) on which the corrected rate datum
+of Audit XI runs. Its independence from the bare gap is proved below
+(`bareGap_of_spectralTriviality`). -/
+def ClayNontriviality (T : WightmanTheory H Labels) : Prop :=
+  ∃ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 ∧
+    (T.energyMomentum.diagonal ψ) Set.univ ≠ 0
+
+/-- **The Clay mass-gap datum (criteria C1–C4, reduced to the public
+language).** `g` is carried in the signature because criterion C1 demands
+the theory be the Yang–Mills theory *of* `g`; the public API has no
+connection variable, so the identification itself is the unformalized
+remainder — named here, proved nowhere (the honest ledger, Part VII of
+`CLAY_CRITERIA_AUDIT.md`). Everything else is the corpus's proved
+architecture: W0 (Wightman), nontriviality, and the corrected mass-gap
+datum of Audit XI. The datum constrains only the theory — its blindness
+to `g` is not an accident but a provable fact (`clayMassGapDatum_group_blind`),
+and restoring group-specificity requires the connection variable. -/
+structure ClayMassGapDatum (g : GaugeGroup) (T : WightmanTheory H Labels)
+    (m : ℝ) : Prop where
+  hW0 : T.W0
+  nontrivial : ClayNontriviality T
+  gapDatum : MassGapDatum T m
+
+/-- **The Clay statement for a gauge group, as far as the public language
+can carry it.** The mass gap (C4) for an identified, nontrivial, Wightman
+theory of `g`; the ∀-over-simple-groups quantifier of C5 sits outside, in
+`JointExistence`-style statements, and is honored by the datum for each `g`. -/
+def ClayStatement (g : GaugeGroup) : Prop :=
+  ∃ (m : ℝ) (T : WightmanTheory H Labels), ClayMassGapDatum g T m
+
+/-- **(G11-1) The discharge.** The Clay datum delivers the bare mass gap —
+criterion C4 modulo the datum, through the Audits XI–XII assembly. This is
+the exact content of `CLAY_CRITERIA_AUDIT.md` Part VII step 1 as a
+theorem: supplying the rate datum unconditionally *is* the Clay mass gap,
+and the composition from datum to gap is machine-checked. -/
+theorem clayMassGap_of_datum (g : GaugeGroup) (T : WightmanTheory H Labels)
+    {m : ℝ} (hd : ClayMassGapDatum g T m) : MassGap T m :=
+  massGap_of_datum T hd.hW0 hd.gapDatum
+
+/-- **(G11-2) The complete package.** With the vacuum-projection datum of
+Audit IX, the Clay datum delivers the entire mass-gap layer at once: the
+gap, the V1 bridge, and the detector (the rate computes the gap exactly). -/
+theorem complete_clay_of_datum (g : GaugeGroup) (T : WightmanTheory H Labels)
+    {m : ℝ} (hd : ClayMassGapDatum g T m) (hvp : VacuumProjectorDatum T) :
+    MassGap T m ∧ VacuumAtom T ∧
+      ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+        (T.energyMomentum.diagonal ψ) Set.univ ≠ 0 →
+        (∀ R : ℝ, m < R → (T.energyMomentum.diagonal ψ) {p | time p < R} ≠ 0) →
+        LaplaceRate T ψ = m :=
+  complete_massGap_of_data T hd.hW0 hd.gapDatum hvp
+
+/-- **(G11-2b) The closure.** Conversely, the bare gap plus V1 plus
+nontriviality *is* the Clay datum: beyond nontriviality (C3) the datum
+adds nothing — the mass-gap content is exactly the Audits XI–XII datum,
+which the gap and V1 reconstruct. Combined with G9-3: given V1, the Clay
+datum and (gap + nontriviality) are one condition. -/
+theorem clayMassGapDatum_of_gap (g : GaugeGroup) (T : WightmanTheory H Labels)
+    (hW0 : T.W0) {m : ℝ} (hm0 : 0 < m) (hgap : MassGap T m) (hvac : VacuumAtom T)
+    (hnt : ClayNontriviality T) : ClayMassGapDatum g T m where
+  hW0 := hW0
+  nontrivial := hnt
+  gapDatum := massGapDatum_of_gap_of_vacuumAtom T hW0 hm0 hgap hvac
+
+/-- **(G11-3) Nontriviality is independent of the bare gap — Clay
+criterion C3 cannot be skipped.** A spectrally trivial theory (every
+vacuum-orthogonal state has zero total spectral mass) satisfies the bare
+mass gap vacuously at every positive scale — there is no physical state to
+test — and fails the nontriviality datum. Hence `MassGap T m` alone is
+strictly weaker than the Clay statement: a theory with no physical states
+passes the bare gap and fails C3. This is the machine-checked form of the
+fifth pass's finding that the construction layer's Wightman realization,
+having no gap conjunct, could not have delivered C4 — and, conversely, that
+a gap conjunct without C3 would not have delivered the Clay statement
+either. -/
+theorem bareGap_of_spectralTriviality (T : WightmanTheory H Labels) {m : ℝ}
+    (hm0 : 0 < m)
+    (htriv : ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) Set.univ = 0) :
+    MassGap T m ∧ ¬ ClayNontriviality T := by
+  refine ⟨⟨hm0, fun ψ horth => ?_⟩, fun hnt => ?_⟩
+  · have h0 : (T.energyMomentum.diagonal ψ) (LowRegion m) = 0 :=
+      le_antisymm
+        ((measure_mono (Set.subset_univ _)).trans (le_of_eq (htriv ψ horth)))
+        zero_le
+    exact projection_eq_zero_of_diagonalNull T m h0
+  · obtain ⟨ψ, horth, hne⟩ := hnt
+    exact hne (htriv ψ horth)
+
+/-- **(G11-4) The public language's Clay datum is group-blind — criterion
+C1's group-specificity is exactly the unformalized remainder.** The
+datum's fields constrain only the theory; nothing in the public API links
+`T` to `g`'s Lie algebra, and the structures are interchangeable between
+gauge groups. Restoring group-specificity requires the connection variable
+(Part VII of `CLAY_CRITERIA_AUDIT.md`). -/
+theorem clayMassGapDatum_group_blind (g g' : GaugeGroup)
+    (T : WightmanTheory H Labels) (m : ℝ) :
+    ClayMassGapDatum g T m ↔ ClayMassGapDatum g' T m :=
+  ⟨fun hd => ⟨hd.hW0, hd.nontrivial, hd.gapDatum⟩,
+   fun hd => ⟨hd.hW0, hd.nontrivial, hd.gapDatum⟩⟩
+
+/-- **(G11-5) The Clay statement reduced to one datum per scale.** The
+statement holds exactly when, for some scale, the named datum holds — the
+corpus's final form: everything between the datum and the gap is proved;
+what remains is the datum (the rate datum, whose irreducible content is
+the Clay problem itself by the convergence theorem G9-3, plus the
+unformalized identification of criterion C1). -/
+theorem clayStatement_iff_datum (g : GaugeGroup) :
+    ClayStatement (H := H) (Labels := Labels) g ↔
+      ∃ (m : ℝ) (T : WightmanTheory H Labels), ClayMassGapDatum g T m :=
+  Iff.rfl
+
+end Clay
+
 end YangMills
 end

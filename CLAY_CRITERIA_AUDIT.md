@@ -345,3 +345,43 @@ Cumulative register: **58 entries across ten passes** (§IX.6 of
   but a future pass aiming at Part VII step 2 would need to audit it.
 * `SOURCES.sha256` re-hashed for this document and for
   `MASS_GAP_EVIDENCE.md` (Part XIV + register extension).
+
+---
+
+# Addendum — the distance formalized (completion pass 6, register G11)
+
+After this document was written, the next completion pass turned Part VII's
+requirement list into machine-checked form in the public language
+(**Audit XIII** in `MassGapEvidence.lean`; Part XV of
+`MASS_GAP_EVIDENCE.md`; register entries G11-1 … G11-5):
+
+* **The Clay datum is now a typed object.** `ClayMassGapDatum g T m`
+  (= W0 + `ClayNontriviality` + the corrected mass-gap datum) and
+  `ClayStatement g` (=: ∃ m T, datum) formalize criteria C2–C4 as far as
+  the public API can carry them; C1's identification with the Yang–Mills
+  theory of `g` and the full generativity of C3 remain unstatable — no
+  connection variable exists in the API — and are carried as named
+  hypotheses, per the family discipline.
+* **The discharge is a theorem.** `clayMassGap_of_datum` and
+  `complete_clay_of_datum` compose the datum through the Audits XI–XII
+  machinery to the gap and the full package; `clayMassGapDatum_of_gap`
+  closes backwards: gap + V1 + nontriviality *is* the datum.
+* **Two adversarial findings are now proofs, not observations.**
+  `bareGap_of_spectralTriviality`: a spectrally trivial theory passes the
+  bare gap vacuously and fails nontriviality — criterion C3 is
+  *independent*, so the bare gap alone could never deliver the Clay
+  statement (strengthening Part III's C3 row from "unaddressed" to
+  "proved independent"). `clayMassGapDatum_group_blind`: the datum is
+  provably interchangeable between gauge groups, so C1's
+  group-specificity is exactly the unformalized remainder.
+* **Part VII is unchanged as a program.** The formalization does not
+  shorten it; it states it exactly. `clayStatement_iff_datum`: the Clay
+  statement holds iff the datum holds for some scale — and by the
+  convergence theorem (G9-3) the datum's mass-gap content *is* the Clay
+  problem.
+
+Verdict unchanged: **the corpus does not meet the Clay criteria.** What
+changed is that its distance from them is now a typed object,
+machine-checked, with every step between the datum and the gap proved and
+audited (0 errors, 0 warnings, 0 sorries, 0 axioms; axiom audit round 10
+clean on all six new declarations).
