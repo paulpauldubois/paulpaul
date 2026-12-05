@@ -347,5 +347,162 @@ theorem confined_iff_boxNull (T : WightmanTheory H Labels) (ℓ : Labels.carrier
       hbox m hm f
     exact hne ((boxNull_iff_massShellNull T (excitation T ℓ f) m).mpr hn)
 
+
+/-! ## Audit I (thirteenth pass): the finite subfamily question
+
+The preceding layer proved that the *countably infinite* box family
+characterizes mass-shell nullity exactly (`boxNull_iff_massShellNull`) but
+left the claim "no finite subfamily suffices" semantic. This audit makes it
+formal, and adversarial:
+
+* the box characterization is a theorem of pure measure theory: it holds for
+  *every* measure on spacetime, finite or not, spectral or not
+  (`measure_massShell_eq_iSup_boxes_gen`, `boxNull_iff_massShellNull_gen`);
+* any finite test collapses to a single box (`finite_test_eq_single`) —
+  "checking finitely many boxes" *is* "checking one bigger box";
+* finite tests are not merely insufficient but **foolable**: for every
+  cutoff `N` and every mass `m > 0` there is a *probability* measure
+  vanishing on every box `n ≤ N` whose mass-shell weight is `1` — the
+  spectral ghost of a free particle of momentum `N + 1`, carried by the
+  explicit boosted on-shell point `boostedPoint m s` (`time = √(m² + s²)`,
+  `‖spatial‖ = s`), which lies on the mass shell of `m` for *every* `s > 0`
+  (`boosted_mem_massShell`, `massShell_meets_compl_box`). The fool is a
+  finite measure, so finiteness does not rescue finite testing; what the
+  countable family buys is exactly its countable extent — the shell is
+  unbounded in space and only the union of all boxes sees it.
+-/
+
+/-- The boosted on-shell point of mass `m` and spatial momentum `s`: energy
+`√(m² + s²)`, spatial part `s` along axis `0`. It lies on the mass shell of
+`m` for every `s > 0` — the mass shell is unbounded in space. -/
+def boostedPoint (m s : ℝ) : Spacetime :=
+  PiLp.single 2 (timeAxis : Axis) (Real.sqrt (m ^ 2 + s ^ 2))
+    + PiLp.single 2 ((0 : SpaceAxis).castSucc) s
+
+lemma boosted_ofLp (m s : ℝ) (j : Axis) :
+    WithLp.ofLp (boostedPoint m s) j =
+      (if j = (timeAxis : Axis) then Real.sqrt (m ^ 2 + s ^ 2) else 0) +
+      (if j = (0 : SpaceAxis).castSucc then s else 0) := by
+  simp only [boostedPoint, WithLp.ofLp_add, Pi.add_apply, PiLp.single_apply]
+
+theorem boosted_time (m s : ℝ) :
+    time (boostedPoint m s) = Real.sqrt (m ^ 2 + s ^ 2) := by
+  show (WithLp.ofLp (boostedPoint m s)) timeAxis = _
+  rw [boosted_ofLp, if_pos (rfl : timeAxis = timeAxis),
+    if_neg (Ne.symm (Fin.castSucc_ne_last (0 : SpaceAxis))), add_zero]
+
+theorem boosted_spatial_single (m s : ℝ) :
+    spatial (boostedPoint m s) = PiLp.single 2 (0 : SpaceAxis) s := by
+  refine PiLp.ext fun i => ?_
+  have h1 : WithLp.ofLp (spatial (boostedPoint m s)) i
+      = WithLp.ofLp (boostedPoint m s) (i.castSucc : Axis) := rfl
+  rw [h1, boosted_ofLp, if_neg (Fin.castSucc_ne_last i)]
+  by_cases h : i = 0
+  · subst h; simp
+  · rw [PiLp.single_apply, if_neg h,
+      if_neg (fun hh => h (Fin.castSucc_inj.mp hh))]
+    ring
+
+theorem boosted_norm (m s : ℝ) :
+    ‖spatial (boostedPoint m s)‖ = |s| := by
+  rw [boosted_spatial_single, PiLp.norm_single]
+  exact Real.norm_eq_abs s
+
+/-- The boosted point lies on the positive-mass shell of `m` whenever
+`m > 0` and `s > 0`: shell membership is unbounded in spatial momentum. -/
+theorem boosted_mem_massShell {m s : ℝ} (hm : 0 < m) (hs : 0 < s) :
+    boostedPoint m s ∈ massShell m := by
+  have htime : time (boostedPoint m s) = Real.sqrt (m ^ 2 + s ^ 2) := boosted_time m s
+  have hnorm : ‖spatial (boostedPoint m s)‖ = s := by
+    rw [boosted_norm m s, abs_of_pos hs]
+  refine ⟨?_, ?_, ?_⟩
+  · show ‖spatial (boostedPoint m s)‖ ≤ time (boostedPoint m s)
+    rw [htime, hnorm]
+    exact Real.le_sqrt_of_sq_le (by have := sq_nonneg m; linarith)
+  · show minkowskiSquare (boostedPoint m s) = m ^ 2
+    unfold minkowskiSquare
+    rw [htime, hnorm, Real.sq_sqrt (by positivity)]
+    ring
+  · intro h0
+    have hz : time (0 : Spacetime) = 0 := by
+      show (WithLp.ofLp (0 : Spacetime)) timeAxis = 0
+      simp
+    rw [h0, hz] at htime
+    exact absurd htime.symm (ne_of_gt (Real.sqrt_pos.mpr (by positivity)))
+
+theorem boosted_outside {m s : ℝ} (hs : 0 < s) {N n : ℝ} (hN : N < s) (hn : n ≤ N) :
+    boostedPoint m s ∉ spatialBox n := fun hmem => by
+  have hle : ‖spatial (boostedPoint m s)‖ ≤ n := hmem
+  rw [(boosted_norm m s).trans (abs_of_pos hs)] at hle
+  linarith
+
+/-- The mass shell of `m > 0` meets the complement of every finite box:
+no box contains it. -/
+theorem massShell_meets_compl_box {m : ℝ} (hm : 0 < m) (n : ℕ) :
+    ∃ p ∈ massShell m, p ∉ spatialBox ((n : ℝ)) :=
+  ⟨boostedPoint m ((n : ℝ) + 1), boosted_mem_massShell hm (by positivity),
+    boosted_outside (by positivity) (show (n : ℝ) < (n : ℝ) + 1 by linarith)
+      (le_refl _)⟩
+
+/-- **The box characterization, generalized.** For *every* measure on
+spacetime — no finiteness, no spectral origin — the mass-shell weight is the
+supremum of its box weights. -/
+theorem measure_massShell_eq_iSup_boxes_gen (μ : Measure Spacetime) (m : ℝ) :
+    μ (massShell m) = ⨆ n : ℕ, μ (massShellBox m n) := by
+  have h := (massShellBox_mono m).measure_iUnion (μ := μ)
+  rw [massShellBox_iUnion] at h
+  exact h
+
+/-- **The box test is exact for every measure.** Shell nullity is box nullity
+at all scales — a theorem of pure measure theory, valid without any
+finiteness or spectral hypothesis. -/
+theorem boxNull_iff_massShellNull_gen (μ : Measure Spacetime) (m : ℝ) :
+    μ (massShell m) = 0 ↔ ∀ n : ℕ, μ (massShellBox m n) = 0 := by
+  constructor
+  · intro h n
+    have hle : μ (massShellBox m n) ≤ μ (massShell m) :=
+      measure_mono Set.inter_subset_left
+    rw [h] at hle
+    exact le_antisymm hle zero_le
+  · intro hall
+    rw [measure_massShell_eq_iSup_boxes_gen]
+    exact le_antisymm (iSup_le fun n => le_of_eq (hall n)) zero_le
+
+/-- **A finite test is a single box.** Checking the boxes `n ≤ N` is
+equivalent to checking box `N` alone (the family is monotone): a finite
+family of boxes carries no more information than its largest member. -/
+theorem finite_test_eq_single (μ : Measure Spacetime) (m : ℝ) (N : ℕ) :
+    (∀ n ≤ N, μ (massShellBox m n) = 0) ↔ μ (massShellBox m N) = 0 := by
+  constructor
+  · intro h; exact h N (Nat.le_refl N)
+  · intro h n hn
+    have hle : μ (massShellBox m n) ≤ μ (massShellBox m N) :=
+      measure_mono (massShellBox_mono m (Nat.cast_le.mpr hn))
+    rw [h] at hle
+    exact le_antisymm hle zero_le
+
+/-- **The fooling theorem (the audit's refutation of finite testing).** For
+every cutoff `N` and every mass `m > 0` there is a *probability* measure
+that vanishes on every box `n ≤ N` yet charges the mass shell of `m` with
+weight `1`: the Dirac measure at the boosted on-shell point of momentum
+`N + 1`. No finite family of boxes can certify or refute mass-shell
+content — even against finite measures. The countable family, by
+`boxNull_iff_massShellNull_gen`, can. -/
+theorem finite_test_fooled (m : ℝ) (hm : 0 < m) (N : ℕ) :
+    ∃ μ : Measure Spacetime, IsFiniteMeasure μ ∧
+      (∀ n : ℕ, (n : ℝ) ≤ (N : ℝ) → μ (massShellBox m n) = 0) ∧
+      μ (massShell m) = 1 := by
+  refine ⟨Measure.dirac (boostedPoint m ((N : ℝ) + 1)), inferInstance,
+    fun n hn => ?_, ?_⟩
+  · have hmeas : MeasurableSet (massShellBox m n) := measurableSet_massShellBox m n
+    have hq : boostedPoint m ((N : ℝ) + 1) ∉ massShellBox m n := fun hmem =>
+      boosted_outside (s := (N : ℝ) + 1) (by positivity)
+        (show (N : ℝ) < (N : ℝ) + 1 by linarith) hn hmem.2
+    rw [Measure.dirac_apply' _ hmeas]
+    exact Set.indicator_of_notMem hq _
+  · rw [Measure.dirac_apply' _ (measurableSet_massShell m)]
+    rw [Set.indicator_of_mem (boosted_mem_massShell hm (by positivity))]
+    rfl
+
 end YangMills
 end
