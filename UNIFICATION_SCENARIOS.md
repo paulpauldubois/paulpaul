@@ -136,9 +136,12 @@ it.
    `WightmanTheory` and hold at the unified scale verbatim.
 3. **Breaking layer (proposed).** Break G → SM by an anisotropic plaquette
    term at the Wilson level; recover the three sector couplings as
-   threshold-shifted remnants. The corpus's own Phase-17 door machinery
-   (P26, the anisotropic-form door; catch-invariance) detects and constrains
-   exactly this class of deformation (R-out 6).
+   threshold-shifted remnants. The corpus contains no certified machinery that
+   absorbs this deformation class: its door census (`MassGapScenarios.md`
+   Parts V–VII — the two unblocked input doors R5/R6 and the completed
+   census of the analytic-structural door R7, §41) classifies doors for the
+   mass-gap certificates and has no anisotropic-form entry, so the breaking
+   term is a genuinely new deformation, not an inherited one (R-out 6).
 4. **Gravity layer (proposed).** Couple the centered stress trace to a
    metric datum; the pullback law `diagonal_pullback` (proved, conditional on
    `DiffIntertwines`) is the identity any such coupling rests on.
@@ -174,8 +177,10 @@ once. Every hypothesis is a missing datum of the public language.
 Supporting theorems: `freeLabel_parentFixed` (a free label is fixed by the
 parent action), `charged_of_sectorCharged` (sector charge is detected by the
 parent), `free_means_parentNeutral` (freeness forces parent-neutrality),
-`gauge_excitation` (covariance of vacuum excitations under the parent
-action).
+`excitation_nonzero_of_free` (a spectrally charged excitation is a nonzero
+state); the covariance lemma `gauge_excitation` cited by the mass-gap and
+confinement chains is proved in the sibling module `Confinement.lean`, not
+in `Unification.lean` (which imports only `ChallengeSpec`).
 
 ## 4.2 The coupling node
 
@@ -214,7 +219,7 @@ gravitational analogue of the mass-gap module's missing `LorentzIntertwines`.
 | **A2** `DiffIntertwines` | the energy-momentum PVM intertwines with diffeomorphisms | no diffeomorphism object exists; translations only | `LorentzIntertwines` (MassGap §5) |
 | **A3** `StressCoupling` | the centered stress trace couples to a metric datum with the semiclassical Einstein relation | `TraceBridge` builds the trace; no metric object exists | the `GaugeIntertwinesTypeDef` pattern |
 | **A4** `MatterRepresentation` | chiral embedding of labels in G's representations with anomaly cancellation | `FieldLabels` are unstructured | the direct-sum witness (Confinement Part IV) |
-| **A5** `BreakingAnisotropy` | the G → SM breaking datum certified through the door battery | anisotropic deformations are exactly what the P26 door detects | Phase-17 door machinery |
+| **A5** `BreakingAnisotropy` | the G → SM breaking datum, analyzed as a new deformation class | no door in the corpus's census covers anisotropic plaquette terms | `MassGapScenarios.md` §41 door census (R5/R6/R7) |
 
 Under A1–A5 the standard GUT + EFT unification argument closes conditionally.
 The family's axiom discipline demands each be declared under its own name and
@@ -304,11 +309,14 @@ Ruled out.
 ## 6.6 R-out 6 — the breaking step is not free
 
 G → SM breaking in the Wilson language is precisely an anisotropic plaquette
-deformation — and the Phase-17 door machinery (P26, the anisotropic-form
-door; the catch map; catch-invariance) detects and constrains exactly this
-class: the door set is order-sensitive and non-vacuous, and anisotropic room
-was swept for and not found in the certified registers. A breaking term must
-re-enter the full certified door battery. Not fatal — but a real,
+deformation — and the corpus contains no certified machinery that absorbs it.
+The method's actual door census (`MassGapScenarios.md` Parts V–VII: the two
+unblocked input doors R5/R6 and the completed census of the
+analytic-structural door R7, §41) classifies doors for the mass-gap
+certificates; no anisotropic-form door exists there, so a breaking term
+enters as new quantitative dynamical input — the census's own category for
+any deformation past the certified class — and must be analyzed and
+certified from scratch, not inherited. Not fatal — but a real,
 quantifiable methodological cost the steelman must pay.
 
 ---
@@ -325,8 +333,10 @@ quantifiable methodological cost the steelman must pay.
   any route here — it is a wall, not a door.
 - **A4 (matter).** Extend `FieldLabels` with a representation datum;
   anomaly cancellation is then a finite algebraic check per candidate G.
-- **A5 (breaking).** Submit the breaking anisotropy to the Phase-17 door
-  battery; only certified anisotropies may enter.
+- **A5 (breaking).** Analyze the breaking anisotropy as a new deformation
+  class — the corpus's door census (`MassGapScenarios.md` §41, R5/R6/R7)
+  has no anisotropic-form door, so no certified battery exists to submit it
+  to; it must be certified from scratch before it may enter.
 
 The routes are ordered by leverage exactly as in `MassGapScenarios.md` §18:
 the flow datum (A1) is cheapest and fully machine-checkable once declared;
@@ -387,8 +397,10 @@ Confinement.lean` and `lake env lean MassGap.lean` compile clean in the same
 environment. Axiom audit (`#print axioms` on a copy with the audit block
 appended; exit 0): `sectorConfined_of_parentNeutral`, `freeLabel_parentFixed`,
 `charged_of_sectorCharged`, `free_means_parentNeutral`, `unified_of_flow`,
-`diagonal_pullback`, `gauge_excitation` — all print
-`[propext, Classical.choice, Quot.sound]`, Lean's standard axioms only.
+`diagonal_pullback`, `excitation_nonzero_of_free` — all print
+`[propext, Classical.choice, Quot.sound]`, Lean's standard axioms only
+(`gauge_excitation` is audited in `Confinement.lean`/`ConfinementEvidence.lean`,
+not here).
 Nothing is assumed.
 
 ## Appendix B — Cross-references
