@@ -3235,5 +3235,206 @@ theorem clayDatum_iff_excitationNull_of_firstOrder (g : GaugeGroup)
       fun ψ hvac => ?_
     exact shellNull_span_of_excitationNull T hall ψ (hdom ψ)
 
+/-! ## Audit XXIII — the cyclic-domain residue closed: the word-level shell
+datum supplies the Clay datum
+
+Pass 28. The pass-27 residual located the shell datum's unproven half in the
+cyclic-domain words of length ≥ 2 — states outside the linear span of single
+excitations. This audit closes that gap by a different route, using two
+structural facts of W1 that the earlier audits did not touch: the
+cyclic-vacuum axiom asserts the common domain EQUALS the span of ALL field
+words (`DomainAxioms.cyclicVacuum`), and the domain is DENSE
+(`DomainAxioms.denseDomain`). The new mathematics is a continuity step: by
+the diagonal identity, the real part of the shell matrix element
+⟨ψ, E_shell ψ⟩ is continuous in ψ, and — the shell measure being finite —
+the shell mass of ψ is `ofReal` of that real part. Hence the set of
+shell-null states is CLOSED, and a nullity statement holding on a dense set
+holds everywhere. The chain, machine-checked: word-level nullity ⟹ domain
+nullity (the generalized span extension, G28-1, instantiated through
+cyclicVacuum) ⟹ ALL-state nullity (density + continuity, G28-2) ⟹ the Clay
+datum (G25-2's backward direction, needing no `hcenter`). The headline
+(G28-4): under the rate and strict-wedge data, the WORD-LEVEL shell datum —
+nullity of the diagonal mass-shell measure at every field word — implies the
+typed Clay mass-gap datum. The full biconditional (G28-5) holds with two
+named inputs: the vacuum's own shell nullity and the word-level cluster
+condition (one-point functions of nonempty words). The residue relocates:
+what remains unproven is not the extension but the word-level datum itself —
+the confinement layer's observable at word depth — together with the rate
+datum and the quantization datum's existence, all named and unchanged. -/
+
+/-- **The shell measure is the `ofReal` of its real part.** The diagonal
+measure is finite (`EnergyMomentumMeasure.finite`), so its value on the
+measurable shell is recovered from its real part without loss:
+`μ(massShell m) = ofReal (μ.real (massShell m))`. -/
+theorem measure_massShell_eq_ofReal (T : WightmanTheory H Labels) (m : ℝ) (ψ : H.carrier) :
+    (T.energyMomentum.diagonal ψ) (massShell m)
+      = ENNReal.ofReal ((T.energyMomentum.diagonal ψ).real (massShell m)) := by
+  have hfin : (T.energyMomentum.diagonal ψ) (massShell m) ≠ ⊤ := measure_ne_top _ _
+  exact (ENNReal.ofReal_toReal hfin).symm
+
+/-- **The shell matrix element is continuous in the state.** By the diagonal
+identity, the real part of the shell measure equals the real part of
+⟨ψ, E_shell ψ⟩, and ψ ↦ ⟨ψ, E ψ⟩ is continuous for the continuous linear
+projection `E = projection (massShell m)`. This is the pass-28 keystone:
+shell mass is a continuous function of the state. -/
+theorem diagonalReal_massShell_cont (T : WightmanTheory H Labels) (m : ℝ) :
+    Continuous fun ψ : H.carrier => (T.energyMomentum.diagonal ψ).real (massShell m) := by
+  have hEq : ∀ ψ : H.carrier, (T.energyMomentum.diagonal ψ).real (massShell m)
+      = (inner ℂ ψ (T.energyMomentum.projection (massShell m) ψ)).re := by
+    intro ψ
+    have hId := T.energyMomentum.diagonalIdentity (measurableSet_massShell m) ψ
+    rw [← hId]
+    simp [Complex.ofReal_re]
+  have hc : Continuous fun ψ : H.carrier =>
+      (inner ℂ ψ (T.energyMomentum.projection (massShell m) ψ)).re :=
+    (Complex.continuous_re).comp (by
+      fun_prop)
+  exact Continuous.congr hc (fun ψ => (hEq ψ).symm)
+
+/-- **(G28-1) The span extension, generalized.** G27-2 for an arbitrary
+generating set: if the `m`-shell diagonal mass vanishes on a set `S` of
+states, it vanishes on every state of the linear span of `S`. The proof is
+the same spectral chain — the shell projection kills each generator, hence
+kills the span by linearity, and the converse bridge returns diagonal
+nullity. Single excitations (G27-2) are the instantiation `S` = range of
+excitations; all field words are the instantiation this audit needs. -/
+theorem shellNull_of_spanNull (T : WightmanTheory H Labels) {m : ℝ} {S : Set H.carrier}
+    (hnull : ∀ s ∈ S, (T.energyMomentum.diagonal s) (massShell m) = 0)
+    (ψ : H.carrier) (hspan : ψ ∈ Submodule.span ℂ S) :
+    (T.energyMomentum.diagonal ψ) (massShell m) = 0 := by
+  have hP0 : ∀ s ∈ S, T.energyMomentum.projection (massShell m) s = 0 :=
+    fun s hs => projection_massShell_eq_zero_of_diagonalNull T m (hnull s hs)
+  have hPψ : T.energyMomentum.projection (massShell m) ψ = 0 := by
+    induction hspan using Submodule.span_induction with
+    | mem s hs => exact hP0 s hs
+    | zero => exact map_zero _
+    | add x y _ _ hx hy => rw [map_add, hx, hy]; simp
+    | smul c x _ hx => rw [map_smul, hx, smul_zero]
+  exact diagonal_massShell_eq_zero_of_projection T m hPψ
+
+/-- **(G28-2) Density closes the domain gap: domain nullity is all-state
+nullity.** The keystone theorem. The set of shell-null states is closed —
+shell mass is continuous in the state (G28-2's keystone lemma
+`diagonalReal_massShell_cont`, composed with `ofReal` through the finiteness
+identity `measure_massShell_eq_ofReal`) — and W1's cyclic domain is dense in
+the whole carrier (`DomainAxioms.denseDomain`). A closed set containing a
+dense set is everything: nullity on the common domain forces nullity on
+EVERY state of the Hilbert space, with no vacuum-orthogonality hypothesis.
+This is the step the pass-27 audit did not have: the extension from the
+cyclic domain to the full state space, unconditional. -/
+theorem shellNull_all_of_domainNull (T : WightmanTheory H Labels) (hW1 : T.W1) (m : ℝ)
+    (hdom : ∀ q ∈ (T.fields.domain : Set H.carrier),
+      (T.energyMomentum.diagonal q) (massShell m) = 0)
+    (ψ : H.carrier) :
+    (T.energyMomentum.diagonal ψ) (massShell m) = 0 := by
+  have hcont : Continuous fun q : H.carrier =>
+      (T.energyMomentum.diagonal q) (massShell m) := by
+    have hEq : ∀ q : H.carrier, (T.energyMomentum.diagonal q) (massShell m)
+        = ENNReal.ofReal ((T.energyMomentum.diagonal q).real (massShell m)) := by
+      intro q
+      have hfin : (T.energyMomentum.diagonal q) (massShell m) ≠ ⊤ := measure_ne_top _ _
+      exact (ENNReal.ofReal_toReal hfin).symm
+    have hc : Continuous fun q : H.carrier =>
+        ENNReal.ofReal ((T.energyMomentum.diagonal q).real (massShell m)) :=
+      ENNReal.continuous_ofReal.comp (diagonalReal_massShell_cont T m)
+    exact Continuous.congr hc (fun q => (hEq q).symm)
+  have hZ : IsClosed {q : H.carrier | (T.energyMomentum.diagonal q) (massShell m) = 0} :=
+    isClosed_eq hcont continuous_const
+  have hsub : (T.fields.domain : Set H.carrier) ⊆
+      {q : H.carrier | (T.energyMomentum.diagonal q) (massShell m) = 0} :=
+    fun q hq => hdom q hq
+  have huniv : ∀ q : H.carrier, (T.energyMomentum.diagonal q) (massShell m) = 0 := by
+    have hd := hW1.domain.denseDomain
+    have hcl1 : closure ((T.fields.domain : Set H.carrier)) ⊆
+        closure {q : H.carrier | (T.energyMomentum.diagonal q) (massShell m) = 0} :=
+      closure_mono hsub
+    rw [hZ.closure_eq] at hcl1
+    intro q
+    have hq : q ∈ closure ((T.fields.domain : Set H.carrier)) := by
+      rw [Dense.closure_eq hd]
+      exact Set.mem_univ q
+    exact hcl1 hq
+  exact huniv ψ
+
+/-- **(G28-3) The cyclic-domain residue closed: word nullity is all-state
+nullity.** W1's cyclic-vacuum axiom asserts the common domain EQUALS the
+span of all field words — every state of the domain is a finite linear
+combination of words `(fields.vector word).1`, of every length, with no
+residue. Combined with the generalized span extension (G28-1) and the
+density step (G28-2): if the diagonal `m`-shell mass vanishes at every
+field word, it vanishes at EVERY state of the Hilbert space. The words of
+length ≥ 2 that remained outside the excitation span after pass 27 are
+absorbed: the word level generates the whole domain by axiom, and the
+domain covers the whole space by density. -/
+theorem shellNull_all_of_wordNull (T : WightmanTheory H Labels) (hW1 : T.W1) (m : ℝ)
+    (hword : ∀ word : List (Labels.carrier × TestFunction),
+      (T.energyMomentum.diagonal (T.fields.vector word).1) (massShell m) = 0)
+    (ψ : H.carrier) :
+    (T.energyMomentum.diagonal ψ) (massShell m) = 0 := by
+  refine shellNull_all_of_domainNull T hW1 m (fun q hq => ?_) ψ
+  rw [hW1.domain.cyclicVacuum] at hq
+  have hnull' : ∀ s ∈ Set.range (fun word : List (Labels.carrier × TestFunction) =>
+      (T.fields.vector word).1), (T.energyMomentum.diagonal s) (massShell m) = 0 := by
+    rintro s ⟨word, hp⟩
+    rw [← hp]
+    exact hword word
+  exact shellNull_of_spanNull T hnull' q hq
+
+/-- **(G28-4) The headline: the word-level shell datum supplies the Clay
+datum.** Under W0, W1, the rate datum and the strict-wedge datum (the G25-2
+hypotheses), and the nontriviality datum: if the diagonal `m`-shell mass
+vanishes at EVERY field word — the confinement observable at word depth,
+for words of all lengths — then the typed Clay mass-gap datum at `m` holds.
+No `hcenter`, no first-order dominance: the two named inputs of pass 27 are
+both unnecessary on this route, because the word datum reaches the full
+domain through cyclicity and the full space through density. The Clay datum
+is implied by the confinement layer's word-level observable. -/
+theorem clayDatum_of_wordShellNull (g : GaugeGroup) (T : WightmanTheory H Labels)
+    (hW0 : T.W0) (hW1 : T.W1) {m : ℝ} (hm0 : 0 < m)
+    (hrate : ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) Set.univ ≠ 0 → m ≤ LaplaceRate T ψ)
+    (hstrict : ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) (strictWedge m) = 0)
+    (hnt : ClayNontriviality T)
+    (hword : ∀ word : List (Labels.carrier × TestFunction),
+      (T.energyMomentum.diagonal (T.fields.vector word).1) (massShell m) = 0) :
+    ClayMassGapDatum g T m :=
+  (clayDatum_iff_massShellNull_of_rate g T hW0 hm0 hrate hstrict hnt).mpr
+    fun ψ _ => shellNull_all_of_wordNull T hW1 m hword ψ
+
+/-- **(G28-5) The full biconditional at word level.** The Clay datum at `m`
+is EQUIVALENT to the word-level shell datum, given two named inputs: the
+vacuum's own shell nullity (`hvac0` — the vacuum carries no on-shell mass,
+which the public language does not derive; it is the one-point content of
+the datum) and the word-level cluster condition (`hcluster` — the vacuum
+expectation of every nonempty word vanishes, the multipoint upgrade of
+G27-1's one-point identification). Forward: the Clay datum's shell
+condition holds at all vacuum-orthogonal states; nonempty words are
+vacuum-orthogonal by `hcluster`, and the vacuum itself is shell-null by
+`hvac0` — so every word is null. Backward: G28-4. The equivalence makes
+precise how much the word datum and the Clay datum differ: exactly the
+vacuum's shell mass and the cluster condition. -/
+theorem clayDatum_iff_wordShellNull_of_vacuumNull (g : GaugeGroup)
+    (T : WightmanTheory H Labels) (hW0 : T.W0) (hW1 : T.W1) {m : ℝ} (hm0 : 0 < m)
+    (hrate : ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) Set.univ ≠ 0 → m ≤ LaplaceRate T ψ)
+    (hstrict : ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) (strictWedge m) = 0)
+    (hnt : ClayNontriviality T)
+    (hvac0 : (T.energyMomentum.diagonal T.fields.vacuum.1) (massShell m) = 0)
+    (hcluster : ∀ (word : List (Labels.carrier × TestFunction)), word ≠ [] →
+      inner ℂ T.fields.vacuum.1 (T.fields.vector word).1 = 0) :
+    ClayMassGapDatum g T m ↔ ∀ word : List (Labels.carrier × TestFunction),
+      (T.energyMomentum.diagonal (T.fields.vector word).1) (massShell m) = 0 := by
+  constructor
+  · intro hclay word
+    cases word with
+    | nil => exact hvac0
+    | cons l w =>
+      exact (clayDatum_iff_massShellNull_of_rate g T hW0 hm0 hrate hstrict hnt).mp hclay
+        _ (hcluster (l :: w) (List.cons_ne_nil l w))
+  · intro hall
+    exact clayDatum_of_wordShellNull g T hW0 hW1 hm0 hrate hstrict hnt hall
+
 end YangMills
 end

@@ -955,7 +955,7 @@ degenerate case's value is pinned rather than left as unexamined junk.
 | G5-4 | Zero-state rate value | The zero state's rate was known to degenerate, but its junk value was never pinned | bookkeeping gap | **Proved** — `laplaceRate_zeroState_eq_zero` (`LaplaceRate T 0 = 0`, via `Real.sSup_of_not_bddAbove`); proof required the honest `b < −1` case split |
 | G5-5 | Documentation layer | Register entries accumulated across five passes in four separate registers with no single index; repeated proof patterns (nullity transfer, cover construction) obscured the shared structure | streamlining | **Implemented** — cumulative register index below; `lowTime_null_downward` repairs the fourth-pass withdrawal of `nullSet_downward` at the predicate level; `ConfinementEvidence.lean` gains the time-half-space conversion (`massShell_time_ge`, `charging_time_ge`, `free_label_time_ge`) |
 
-## §IX.6 Cumulative register index (114 entries; thirteen passes plus the G19–G27 series of the nineteenth through twenty-seventh passes)
+## §IX.6 Cumulative register index (121 entries; thirteen passes plus the G19–G28 series of the nineteenth through twenty-eighth passes)
 
 Maintained cumulative index of every register entry across all passes,
 with one-line status. Full statements: G1–G10 in Part V; G-cond-1…6 and
@@ -1082,6 +1082,12 @@ table held 36 rows — corrected here in the course of extending the index.)
 | G27-4 | The shared refutation channel limited to single excitations — **widened to the span** (`clayDatum_forbidden_by_spanCharge`: a shell-charged state ANYWHERE in the linear span of the excitations refutes the typed Clay datum at `m` — superpositions of single excitations now carry the refutation) |
 | G27-5 | The Clay datum not reduced to the confinement observable — **reduced, under a named dominance input** (`clayDatum_iff_excitationNull_of_firstOrder`: under first-order dominance — every state is a linear combination of single excitations — the typed Clay datum at `m` (G25-2 form) ⟺ excitation-level shell nullity at `m`, the right side of G26-6 at scale `m`; backward direction needs no `hcenter`; the unproven halves are exactly the rate datum (G9-3) and the dominance hypothesis) |
 | G27-6 | Pass-27 verification — `MassGapEvidence.lean` (3,239 lines) exit 0 first compile, no output; all seven new declarations axiom-audited clean `[propext, Classical.choice, Quot.sound]`; eleven-module baseline regression exit 0 |
+| G28-1 | The span extension tied to single excitations — **generalized to arbitrary generating sets** (`shellNull_of_spanNull`: if the `m`-shell diagonal mass vanishes on ANY set `S` of states, it vanishes on the whole linear span of `S` — the same spectral chain; G27-2 and the word-level instantiation are both special cases) |
+| G28-2 | The domain-to-carrier gap unclosed — **closed unconditionally** (`shellNull_all_of_domainNull`: the shell-null states form a CLOSED set — shell mass is continuous in the state, from the diagonal identity + finiteness (`measure_massShell_eq_ofReal`, `diagonalReal_massShell_cont`) — and W1's cyclic domain is DENSE, so domain nullity forces nullity on EVERY state, no vacuum-orthogonality hypothesis) |
+| G28-3 | The cyclic-domain words of length ≥ 2 outside the excitation span — **absorbed** (`shellNull_all_of_wordNull`: `DomainAxioms.cyclicVacuum` asserts the domain EQUALS the span of all field words, so word-level nullity spans the whole domain (G28-1) and density covers the whole space (G28-2) — word nullity is all-state nullity, no residue) |
+| G28-4 | The Clay datum not implied by the confinement observable — **implied at word level** (`clayDatum_of_wordShellNull`: under W0 + W1 + rate + strict-wedge + nontriviality, the word-level shell datum — nullity at every field word of every length — IMPLIES the typed Clay mass-gap datum; no `hcenter`, no first-order dominance — both pass-27 inputs unnecessary on this route) |
+| G28-5 | The word datum vs. the Clay datum difference unquantified — **quantified exactly** (`clayDatum_iff_wordShellNull_of_vacuumNull`: the two are EQUIVALENT given the vacuum's own shell nullity and the word-level cluster condition (one-point functions of nonempty words) — the exact named distance between the confinement layer's word observable and the Clay datum) |
+| G28-6 | Pass-28 verification — `MassGapEvidence.lean` (3,440 lines) exit 0, no output (3 fix cycles: two `Continuous.congr` directions, one missing explicit `ψ`); all seven new declarations axiom-audited clean `[propext, Classical.choice, Quot.sound]`; eleven-module baseline regression exit 0 |
 
 ## §IX.7 Verification of the fifth pass
 
@@ -2900,3 +2906,127 @@ confinement layer's own observable (G27-5), the headline of the pass.
   machine-checked residual of the Clay problem in the public language,
   now one biconditional away from the confinement interface modulo the
   rate datum and first-order dominance.
+
+## Part XXVII — the twenty-eighth completion pass: the cyclic-domain residue closed (Audit XXIII)
+
+*Date of this pass: the pass-28 session.* The demand: prove everything
+simultaneously; identify what remains unproven and provide a proof for it.
+The quoted residual — the pass-27 four bullets — located the shell datum's
+unproven half in the cyclic-domain words of length >= 2. This pass closes
+that gap outright, by a route the earlier audits had not touched: W1's
+cyclic-vacuum axiom makes the common domain EQUAL to the span of all field
+words, W1's density axiom makes that domain dense in the whole carrier, and
+a new continuity argument — shell mass is a continuous function of the
+state — upgrades closedness of the shell-null set into an unconditional
+extension from the domain to every state. The headline (G28-4): the
+word-level shell datum implies the typed Clay mass-gap datum, with NO
+`hcenter` and NO first-order dominance — both pass-27 named inputs are
+unnecessary on this route.
+
+### §XXVII.1 The keystone: shell mass is continuous in the state
+
+* `measure_massShell_eq_ofReal` — the diagonal measure is finite
+  (`EnergyMomentumMeasure.finite`), so its shell value is `ofReal` of its
+  real part, without loss.
+* `diagonalReal_massShell_cont` — by the diagonal identity, the real part
+  of the shell measure equals the real part of the diagonal matrix element
+  `inner ψ (projection (massShell m) ψ)`, which is continuous in ψ for the
+  continuous linear projection (the composition closes by `fun_prop`).
+  Shell mass — the exact observable of `FreeLabel`/`ConfinedLabel` — is a
+  continuous function of the state. This is the pass-28 keystone: it is
+  what turns density into an extension principle.
+
+### §XXVII.2 The chain: words, domain, all states (G28-1, G28-2, G28-3)
+
+* `shellNull_of_spanNull` (G28-1) — the span extension generalized to an
+  arbitrary generating set `S`: nullity on `S` implies nullity on the
+  whole linear span of `S`. G27-2 (single excitations) is the special
+  case `S` = range of excitations; the word level is the case this pass
+  needs.
+* `shellNull_all_of_domainNull` (G28-2) — the keystone theorem: the
+  shell-null states form a CLOSED set (continuity), and W1's cyclic
+  domain is DENSE (`DomainAxioms.denseDomain`); a closed set containing a
+  dense set is everything. Domain nullity is ALL-state nullity —
+  unconditionally, with no vacuum-orthogonality hypothesis. This is the
+  step pass 27 did not have: the extension from the cyclic domain to the
+  full state space.
+* `shellNull_all_of_wordNull` (G28-3) — the cyclic-domain residue closed:
+  `DomainAxioms.cyclicVacuum` asserts the domain EQUALS the span of all
+  field words (no residue — words of every length generate the domain by
+  axiom), so word-level nullity spans the whole domain (G28-1) and
+  density covers the whole space (G28-2). Word nullity is all-state
+  nullity.
+
+### §XXVII.3 The headline and the exact difference (G28-4, G28-5)
+
+* `clayDatum_of_wordShellNull` (G28-4) — under W0 + W1 + the rate datum +
+  the strict-wedge datum + nontriviality, the WORD-LEVEL shell datum
+  (diagonal `m`-shell mass vanishes at every field word, all lengths)
+  IMPLIES the typed Clay mass-gap datum at `m`. No `hcenter`, no
+  first-order dominance — the two named inputs of pass 27 are both
+  unnecessary on this route, because the word datum reaches the full
+  domain through cyclicity and the full space through density.
+* `clayDatum_iff_wordShellNull_of_vacuumNull` (G28-5) — the full
+  biconditional, with the exact named difference: the word datum and the
+  Clay datum are equivalent given (i) the vacuum's own shell nullity
+  (`hvac0` — the vacuum carries no on-shell mass; not derived from the
+  public language) and (ii) the word-level cluster condition
+  (`hcluster` — the vacuum expectation of every nonempty word vanishes;
+  the multipoint upgrade of G27-1's one-point identification). Forward:
+  nonempty words are vacuum-orthogonal by (ii), the vacuum is shell-null
+  by (i). Backward: G28-4.
+
+### §XXVII.4 What this pass does not prove
+
+* The **shell datum's residue has relocated, not vanished**: the
+  extension is closed (words, domain, all states — G28-1 … G28-3), but
+  the WORD-LEVEL shell datum itself is not derived from the public
+  language. By G28-5 its exact distance from the Clay datum is the
+  vacuum's shell nullity plus the word-level cluster condition — both
+  named, neither proved. (The excitation-level datum of G26-6 does not
+  imply the word datum: words of length >= 2 are new generators.)
+* The **rate datum** remains equivalent to the gap itself (G9-3).
+* The **quantization datum's existence** remains open (C1's carried
+  remainder; G26-1 its first bridge half).
+* **`hcenter`** remains identified-not-derived (G27-1); on the G28-4
+  route it is not needed at all.
+
+### §XXVII.5 Verification of the twenty-eighth pass
+
+* `MassGapEvidence.lean` (3,440 lines): `lake env lean` exit 0, no
+  output (three fix cycles after the probe: two `Continuous.congr`
+  argument directions, one missing explicit `ψ` argument).
+* Axiom audit: all seven new declarations (two keystone lemmas:
+  `measure_massShell_eq_ofReal`, `diagonalReal_massShell_cont`; five
+  theorems: `shellNull_of_spanNull`, `shellNull_all_of_domainNull`,
+  `shellNull_all_of_wordNull`, `clayDatum_of_wordShellNull`,
+  `clayDatum_iff_wordShellNull_of_vacuumNull`) depend on
+  `[propext, Classical.choice, Quot.sound]` only.
+* Baseline regression: `ChallengeSpec.lean`, `PublicTheory.lean`,
+  `MassGap.lean`, `Confinement.lean`, `ConfinementEvidence.lean`,
+  `GridRefinement.lean`, `IntertwiningTrichotomy.lean`, `BoostCover.lean`,
+  `ConfinementDiscretization.lean`, `Unification.lean` — all exit 0,
+  no output.
+* This Part appended; §IX.6 extended with G28-1 … G28-6 (121 entries);
+  changed files re-hashed in `SOURCES.sha256`.
+
+## Status at the end of pass 28
+
+* **The cyclic-domain residue is closed**: word-level nullity extends
+  through the domain (cyclicity, G28-1) to every state of the Hilbert
+  space (density + continuity, G28-2, G28-3) — unconditionally. The
+  words-of-length->=-2 residue of pass 27 no longer exists as a gap in
+  the extension; it exists only as part of the word-level datum itself.
+* **The Clay datum is implied by the confinement layer's word-level
+  observable** (G28-4), under the rate and strict-wedge data: no
+  `hcenter`, no first-order dominance. And the exact difference between
+  the word datum and the Clay datum is named and quantified (G28-5): the
+  vacuum's shell nullity and the word-level cluster condition.
+* **What remains unproven — three named objects, relocated residues**:
+  the quantization datum's existence (C1's carried remainder); the rate
+  datum (the gap itself, G9-3); the word-level shell datum, whose exact
+  residual content is the vacuum's shell nullity plus the multipoint
+  cluster condition (G28-5) — the confinement layer's observable at word
+  depth, not derivable from the public language's current axioms. These
+  are not gaps in an incomplete argument; they are the exact,
+  machine-checked residual of the Clay problem in the public language.
