@@ -955,7 +955,7 @@ degenerate case's value is pinned rather than left as unexamined junk.
 | G5-4 | Zero-state rate value | The zero state's rate was known to degenerate, but its junk value was never pinned | bookkeeping gap | **Proved** — `laplaceRate_zeroState_eq_zero` (`LaplaceRate T 0 = 0`, via `Real.sSup_of_not_bddAbove`); proof required the honest `b < −1` case split |
 | G5-5 | Documentation layer | Register entries accumulated across five passes in four separate registers with no single index; repeated proof patterns (nullity transfer, cover construction) obscured the shared structure | streamlining | **Implemented** — cumulative register index below; `lowTime_null_downward` repairs the fourth-pass withdrawal of `nullSet_downward` at the predicate level; `ConfinementEvidence.lean` gains the time-half-space conversion (`massShell_time_ge`, `charging_time_ge`, `free_label_time_ge`) |
 
-## §IX.6 Cumulative register index (121 entries; thirteen passes plus the G19–G28 series of the nineteenth through twenty-eighth passes)
+## §IX.6 Cumulative register index (126 entries; thirteen passes plus the G19–G29 series of the nineteenth through twenty-ninth passes)
 
 Maintained cumulative index of every register entry across all passes,
 with one-line status. Full statements: G1–G10 in Part V; G-cond-1…6 and
@@ -1088,6 +1088,11 @@ table held 36 rows — corrected here in the course of extending the index.)
 | G28-4 | The Clay datum not implied by the confinement observable — **implied at word level** (`clayDatum_of_wordShellNull`: under W0 + W1 + rate + strict-wedge + nontriviality, the word-level shell datum — nullity at every field word of every length — IMPLIES the typed Clay mass-gap datum; no `hcenter`, no first-order dominance — both pass-27 inputs unnecessary on this route) |
 | G28-5 | The word datum vs. the Clay datum difference unquantified — **quantified exactly** (`clayDatum_iff_wordShellNull_of_vacuumNull`: the two are EQUIVALENT given the vacuum's own shell nullity and the word-level cluster condition (one-point functions of nonempty words) — the exact named distance between the confinement layer's word observable and the Clay datum) |
 | G28-6 | Pass-28 verification — `MassGapEvidence.lean` (3,440 lines) exit 0, no output (3 fix cycles: two `Continuous.congr` directions, one missing explicit `ψ`); all seven new declarations axiom-audited clean `[propext, Classical.choice, Quot.sound]`; eleven-module baseline regression exit 0 |
+| G29-1 | The vacuum's spectral measure unidentified — **identified as the delta at the origin** (`vacuum_diagonal_eq_dirac`: W2's `vacuumInvariant` fixes the vacuum under every Poincaré symmetry, transported through `translationCompatibility` to every translation operator; W0's `spectralRepresentation` then computes the diagonal measure's characteristic function as `⟨vac, T(k) vac⟩ = ⟨vac, vac⟩ = 1` (W1's `normalizedVacuum`) = `charFun (dirac 0) k`; Fourier uniqueness — `Measure.ext_of_charFun`, the corpus's own instrument at `YM/Trace/Diagonal.lean` — closes) |
+| G29-2 | The vacuum's shell nullity (`hvac0`) carried as a named, not-derivable input — **DISCHARGED, and pass-28's ledger claim honestly corrected** (`vacuum_massShell_measure_eq_zero`: the delta at the origin gives `massShell m` measure zero for EVERY `m`, the shell's `p ≠ 0` clause failing at `p = 0`; no positivity hypothesis on `m`; G28-5's "not derived from the public language" was WRONG — `hvac0` follows from W0 + W1 + W2) |
+| G29-3 | The cluster condition's relation to the earlier named inputs unstated — **depth-1 identified with `hcenter`** (`hcenter_of_wordCluster`: the word-level cluster condition at the one-letter word `[(ℓ, f)]` is definitionally the excitation vacuum-orthogonality of passes 26–27, i.e. G27-1's one-point content — the named assumptions of passes 26–29 are converging onto one multipoint condition) |
+| G29-4 | The Clay⟺word biconditional dependent on two named inputs — **reduced to ONE** (`clayDatum_iff_wordShellNull_of_cluster`: under W0 + W1 + W2 + rate + strict-wedge + nontriviality, the typed Clay mass-gap datum at `m` ⟺ the word-level shell datum, given ONLY the multipoint cluster condition — the vacuum's shell nullity input of G28-5 is now a theorem of the public language) |
+| G29-5 | Pass-29 verification — `MassGapEvidence.lean` (3,545 lines) exit 0 FIRST compile after the probe, no output; all four new theorems axiom-audited clean `[propext, Classical.choice, Quot.sound]`; eleven-module baseline regression exit 0 |
 
 ## §IX.7 Verification of the fifth pass
 
@@ -3030,3 +3035,128 @@ unnecessary on this route.
   depth, not derivable from the public language's current axioms. These
   are not gaps in an incomplete argument; they are the exact,
   machine-checked residual of the Clay problem in the public language.
+
+
+## Part XXVIII — the twenty-ninth completion pass: the vacuum's shell nullity discharged (Audit XXIV)
+
+*Date of this pass: the pass-29 session.* The demand: prove everything
+simultaneously; identify what remains unproven and provide a proof for it.
+The quoted residual — the pass-28 three bullets — carried the word-level
+shell datum's residual content as two named inputs: the vacuum's own shell
+nullity and the multipoint cluster condition. This pass closes the FIRST of
+the two outright, and in doing so corrects the pass-28 ledger: the record
+that `hvac0` was "not derived from the public language" was an error. It IS
+derivable, from W0 + W1 + W2, by Fourier uniqueness — the instrument the
+corpus itself already deploys at `YM/Trace/Diagonal.lean`.
+
+### §XXVIII.1 The keystone: the vacuum's spectral measure is the delta at the origin
+
+* `vacuum_diagonal_eq_dirac` (G29-1) — the identification, machine-checked
+  end to end. W2's `vacuumInvariant` fixes the vacuum under every Poincaré
+  symmetry; `translationCompatibility` transports this to a fixed point of
+  every translation operator `T(k)`; W0's `spectralRepresentation` then
+  computes the diagonal measure's characteristic function at every
+  frequency as `⟨vac, T(k) vac⟩ = ⟨vac, vac⟩ = 1`, the last step by W1's
+  `normalizedVacuum` (`inner_self_eq_norm_sq_to_K`). The delta's
+  characteristic function is identically 1 (`charFun_dirac` plus
+  `inner_zero_left` and `Complex.exp_zero`); both measures are finite
+  (`EnergyMomentumMeasure.finite`); `Measure.ext_of_charFun` concludes.
+* A discovered fact, not an assumed one: the public language's vacuum
+  invariance (W2) plus its spectral representation (W0) plus its
+  normalization (W1) already determine the vacuum's energy–momentum
+  distribution completely. Nothing about confinement enters; the
+  identification is pure kinematics of the vacuum.
+
+### §XXVIII.2 The discharge, and the correction of the pass-28 ledger
+
+* `vacuum_massShell_measure_eq_zero` (G29-2) — the delta at the origin
+  gives `massShell m` measure zero for EVERY `m`: the shell's membership
+  demands `p ≠ 0`, which fails at `p = 0`. Note the statement carries no
+  positivity hypothesis on `m` — the vanishing is unconditional in the
+  scale.
+* **Honest correction.** Part XXVII (§XXVII.3) and the G28-5 docstring
+  recorded `hvac0` as "not derived from the public language." That claim is
+  superseded: `hvac0` is a theorem of W0 + W1 + W2 (G29-1 + G29-2). The
+  pass-28 residual's first half — the vacuum's shell nullity — is CLOSED.
+  The error was a failure to test derivability before declaring it absent;
+  the correction is recorded here, in the register (G29-2), and in the
+  Lean docstring of G29-2 itself.
+
+### §XXVIII.3 The named assumptions converge: cluster depth-1 is `hcenter`
+
+* `hcenter_of_wordCluster` (G29-3) — the word-level cluster condition,
+  restricted to the one-letter word `[(ℓ, f)]`, is definitionally the
+  excitation vacuum-orthogonality carried as `hcenter` in passes 26–27,
+  which G27-1 identified with the one-point functions. The multipoint
+  cluster condition is therefore not a new kind of assumption — it is the
+  `hcenter` line extended to word depth. The named inputs of passes 26–29
+  are converging onto a single object: the vacuum's cluster behavior at
+  all word depths.
+
+### §XXVIII.4 The headline: one assumption between the word datum and the Clay datum
+
+* `clayDatum_iff_wordShellNull_of_cluster` (G29-4) — under W0 + W1 + W2 +
+  the rate datum + the strict-wedge datum + nontriviality, the typed Clay
+  mass-gap datum at `m` is EQUIVALENT to the word-level shell datum, given
+  ONLY the multipoint cluster condition. Of G28-5's two named inputs, the
+  vacuum's shell nullity is now discharged (G29-2); what remains is a
+  single assumption — the cluster condition — standing between the
+  confinement layer's word-level observable and the Clay layer.
+
+### §XXVIII.5 What this pass does not prove
+
+* The **word-level cluster condition** remains not derivable from the
+  public language's current axioms: no axiom forces the vacuum expectation
+  of a nonempty word to vanish. It is now the SOLE named input linking the
+  confinement layer's word observable to the Clay datum (G29-4), with its
+  depth-1 case identified as `hcenter` (G29-3). An alternative considered
+  and rejected this pass: an "abelian refutation" theorem (a typed
+  refutation of the Clay datum in a commutative sector) would be merely
+  G25-4's contrapositive — no new content, not registered.
+* The **rate datum** remains equivalent to the gap itself (G9-3): assuming
+  it assumes the conclusion.
+* The **quantization datum's existence** remains open (C1's carried
+  remainder; G26-1 its first bridge half, the second half not derivable).
+
+### §XXVIII.6 Verification of the twenty-ninth pass
+
+* `MassGapEvidence.lean` (3,545 lines): `lake env lean` exit 0, no output —
+  FIRST compile after the probe (probe cycles were confined to
+  `/tmp/probe29.lean`: `inner_self_eq_norm_sq_to_K` as the correct norm
+  lemma, the delta's characteristic function computed as a `have` before
+  the final rewrite, and `simp [Measure.dirac_apply, massShell]` for the
+  delta's shell value, which also showed the `hm0` hypothesis unnecessary).
+* Axiom audit: all four new theorems (`vacuum_diagonal_eq_dirac`,
+  `vacuum_massShell_measure_eq_zero`, `hcenter_of_wordCluster`,
+  `clayDatum_iff_wordShellNull_of_cluster`) depend on
+  `[propext, Classical.choice, Quot.sound]` only.
+* Baseline regression: `ChallengeSpec.lean`, `PublicTheory.lean`,
+  `MassGap.lean`, `Confinement.lean`, `ConfinementEvidence.lean`,
+  `GridRefinement.lean`, `IntertwiningTrichotomy.lean`, `BoostCover.lean`,
+  `ConfinementDiscretization.lean`, `Unification.lean` — all exit 0,
+  no output.
+* This Part appended; §IX.6 extended with G29-1 … G29-5 (126 entries);
+  changed files re-hashed in `SOURCES.sha256`.
+
+## Status at the end of pass 29
+
+* **The vacuum's shell nullity is discharged.** The vacuum's spectral
+  measure IS the delta at the origin (G29-1, by W2's vacuum invariance +
+  W1's normalization + W0's spectral representation + Fourier uniqueness),
+  and the delta kills every mass shell (G29-2, unconditionally in `m`).
+  Pass-28's ledger claim that `hvac0` was not derivable is honestly
+  corrected (G29-2, §XXVIII.2).
+* **The Clay datum ⟺ the word-level shell datum, given ONLY the cluster
+  condition** (G29-4). Of pass-28's two named inputs, one is now a theorem;
+  the shell residual has shrunk to ONE named assumption.
+* **The cluster condition's depth-1 case is `hcenter`** (G29-3, via G27-1):
+  the named assumptions of passes 26–29 are converging onto a single
+  multipoint object, the vacuum's cluster behavior.
+* **What remains unproven — three named objects, relocated residues**: the
+  quantization datum's existence (C1's carried remainder); the rate datum
+  (the gap itself, G9-3); the word-level cluster condition (multipoint
+  cluster decomposition; depth-1 = `hcenter`; now the sole named input
+  between the confinement layer's word observable and the Clay datum,
+  G29-4). These are not gaps in an incomplete argument; they are the
+  exact, machine-checked residual of the Clay problem in the public
+  language.

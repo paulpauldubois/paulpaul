@@ -3436,5 +3436,110 @@ theorem clayDatum_iff_wordShellNull_of_vacuumNull (g : GaugeGroup)
   · intro hall
     exact clayDatum_of_wordShellNull g T hW0 hW1 hm0 hrate hstrict hnt hall
 
+
+/-! ## Audit XXIV — the vacuum's shell nullity discharged: the spectral
+measure of the vacuum IS the delta at the origin
+
+Pass 29. The pass-28 biconditional (G28-5) reduced the Clay datum's
+equivalence to the word-level shell datum to two named inputs: the vacuum's
+own shell nullity (`hvac0`) and the word-level cluster condition
+(`hcluster`). Pass 28 recorded `hvac0` as "not derived from the public
+language." That record was WRONG, and this audit corrects it: `hvac0` IS
+derivable, from W2. The instrument is Fourier uniqueness — the same
+`Measure.ext_of_charFun` the corpus itself deploys at `YM/Trace/Diagonal.lean`
+— applied to the two measures `T.energyMomentum.diagonal vacuum` and
+`Measure.dirac 0`. The chain, machine-checked: W2's `vacuumInvariant` fixes
+the vacuum under every Poincaré symmetry; `translationCompatibility` makes
+this a fixed point of every translation operator; W0's
+`spectralRepresentation` then computes the diagonal measure's characteristic
+function at every frequency `k` as `⟨vac, T(k) vac⟩ = ⟨vac, vac⟩ = 1` (W1's
+`normalizedVacuum`), which is exactly `charFun (dirac 0) k` (Mathlib's
+`charFun_dirac` plus `inner_zero_left` and `Complex.exp_zero`). Two finite
+measures with equal characteristic functions are equal, and the delta at the
+origin gives `massShell m` measure zero for EVERY `m` (the shell's third
+clause `p ≠ 0` fails at `p = 0`). Consequences, in order: the vacuum's
+shell nullity is a THEOREM of the public language (G29-2, discharging
+`hvac0` and correcting pass-28's ledger claim); the Clay⟺word biconditional
+now needs ONLY the cluster condition (G29-4, the headline); and the cluster
+condition's depth-1 case is precisely `hcenter` (G29-3, joining G27-1) — the
+named assumptions of passes 26–29 are converging onto one multipoint
+condition. The residual after this audit has exactly three named objects:
+the quantization datum's existence (C1's carried remainder), the rate datum
+(equivalent to the gap itself, G9-3), and the word-level cluster condition
+(now the SOLE named input linking the confinement layer's word observable to
+the Clay layer). -/
+
+/-- **(G29-1) The vacuum's spectral measure is the delta at the origin.**
+Both measures are finite (`EnergyMomentumMeasure.finite`); their
+characteristic functions agree at every frequency: W0 computes the left
+side's as `⟨vac, T(k) vac⟩`, W2's vacuum invariance (transported through
+`translationCompatibility`) makes `T(k) vac = vac`, and W1's
+`normalizedVacuum` finishes; the right side's is `charFun_dirac`. Fourier
+uniqueness (`Measure.ext_of_charFun`) identifies the measures. -/
+theorem vacuum_diagonal_eq_dirac (T : WightmanTheory H Labels)
+    (hW0 : T.W0) (hW1 : T.W1) (hW2 : T.W2) :
+    T.energyMomentum.diagonal T.fields.vacuum.1 = Measure.dirac (0 : Spacetime) := by
+  refine Measure.ext_of_charFun (funext fun k => ?_)
+  have hspec := hW0.spectralRepresentation T.fields.vacuum.1 k
+  have hinv : T.translations.operator k T.fields.vacuum.1 = T.fields.vacuum.1 := by
+    have hc := T.translationCompatibility k
+    rw [← hc]
+    exact hW2.vacuumInvariant (T.poincare.pureTranslation k)
+  have hdirac : charFun (Measure.dirac (0 : Spacetime)) k = 1 := by
+    rw [charFun_dirac]
+    simp
+  rw [hspec, hinv, hdirac]
+  have hnorm : inner ℂ T.fields.vacuum.1 T.fields.vacuum.1 = 1 := by
+    rw [inner_self_eq_norm_sq_to_K]
+    rw [hW1.domain.normalizedVacuum]
+    simp
+  exact hnorm
+
+/-- **(G29-2) The vacuum's shell nullity, discharged.** The vacuum's
+diagonal measure is the delta at the origin (G29-1), and the delta gives
+every mass shell measure zero: the shell's membership demands `p ≠ 0`, which
+fails at `p = 0`. Note the statement carries no positivity hypothesis on
+`m` — the vanishing holds for every `m` whatsoever. This theorem CORRECTS
+pass-28's ledger: `hvac0` (G28-5's first named input) is derivable from the
+public language's W0 + W1 + W2, not an independent residue. -/
+theorem vacuum_massShell_measure_eq_zero (T : WightmanTheory H Labels)
+    (hW0 : T.W0) (hW1 : T.W1) (hW2 : T.W2) (m : ℝ) :
+    (T.energyMomentum.diagonal T.fields.vacuum.1) (massShell m) = 0 := by
+  rw [vacuum_diagonal_eq_dirac T hW0 hW1 hW2]
+  simp [Measure.dirac_apply, massShell]
+
+/-- **(G29-3) The cluster condition's depth-1 case is `hcenter`.** The
+word-level cluster condition of G28-5, restricted to the one-letter word
+`[(ℓ, f)]`, is exactly the excitation vacuum-orthogonality that passes 26–27
+carried as `hcenter` (G27-1 identified it with the one-point functions).
+The word's vector state is definitionally the excitation. -/
+theorem hcenter_of_wordCluster (T : WightmanTheory H Labels)
+    (hcluster : ∀ (word : List (Labels.carrier × TestFunction)), word ≠ [] →
+      inner ℂ T.fields.vacuum.1 (T.fields.vector word).1 = 0)
+    (ℓ : Labels.carrier) (f : TestFunction) :
+    inner ℂ T.fields.vacuum.1 (excitation T ℓ f) = 0 :=
+  hcluster [(ℓ, f)] (List.cons_ne_nil (ℓ, f) [])
+
+/-- **(G29-4) The headline: the Clay datum iff the word-level shell datum,
+given ONLY the cluster condition.** Pass-28's biconditional (G28-5) needed
+two named inputs; G29-2 supplies the first (the vacuum's shell nullity) as a
+theorem of the public language. What remains is a single assumption — the
+multipoint cluster condition — standing between the confinement layer's
+word-level observable and the Clay mass-gap datum. -/
+theorem clayDatum_iff_wordShellNull_of_cluster (g : GaugeGroup)
+    (T : WightmanTheory H Labels) (hW0 : T.W0) (hW1 : T.W1) (hW2 : T.W2)
+    {m : ℝ} (hm0 : 0 < m)
+    (hrate : ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) Set.univ ≠ 0 → m ≤ LaplaceRate T ψ)
+    (hstrict : ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) (strictWedge m) = 0)
+    (hnt : ClayNontriviality T)
+    (hcluster : ∀ (word : List (Labels.carrier × TestFunction)), word ≠ [] →
+      inner ℂ T.fields.vacuum.1 (T.fields.vector word).1 = 0) :
+    ClayMassGapDatum g T m ↔ ∀ word : List (Labels.carrier × TestFunction),
+      (T.energyMomentum.diagonal (T.fields.vector word).1) (massShell m) = 0 :=
+  clayDatum_iff_wordShellNull_of_vacuumNull g T hW0 hW1 hm0 hrate hstrict hnt
+    (vacuum_massShell_measure_eq_zero T hW0 hW1 hW2 m) hcluster
+
 end YangMills
 end
