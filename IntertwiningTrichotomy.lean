@@ -1158,5 +1158,31 @@ theorem wedgeNull_iff_shellNull_of_machinery (T : WightmanTheory H Labels)
   · intro h
     rw [hkey, h]
 
+/-! ## Audit III (twentieth pass): the full chain closed at the level of all states
+
+The preceding audits closed the chain link by link; this pass closes its
+last ∀-level gap. Under the machinery (any intertwining route + the uniform
+rate datum + the boost cover), wedge nullity and shell nullity are the same
+condition not only per state (Audit II) but uniformly: the shell datum for
+every state is equivalent to the wedge datum for every state. Combined with
+`massGap_iff_shellNull_of_strictNull` in `MassGapEvidence.lean`, this is
+the full proof's final form: route + rate + cover + shell datum ⇔ the mass
+gap, with no intermediate datum left. -/
+
+/-- **(G20-2) The uniform closure of the machinery.** Under the machinery,
+the shell datum for every state implies the wedge datum for every state,
+and conversely — the ∀-level form of `wedgeNull_iff_shellNull_of_machinery`,
+obtained by lifting it through the quantifier. -/
+theorem wedgeNull_all_iff_shellNull_all_of_machinery (T : WightmanTheory H Labels)
+    (hW0 : T.W0) {m : ℝ} (hrate : ∀ ψ : H.carrier, m ≤ LaplaceRate T ψ)
+    (r : IntertwiningRoute T) (hcover : boostCoverCondition T m) :
+    (∀ ψ : H.carrier, (T.energyMomentum.diagonal ψ) (shellRegion m) = 0) ↔
+      (∀ ψ : H.carrier, (T.energyMomentum.diagonal ψ) (wedgeRegion m) = 0) := by
+  constructor
+  · intro h ψ
+    exact (wedgeNull_iff_shellNull_of_machinery T hW0 hrate r hcover ψ).mpr (h ψ)
+  · intro h ψ
+    exact (wedgeNull_iff_shellNull_of_machinery T hW0 hrate r hcover ψ).mp (h ψ)
+
 end YangMills
 end

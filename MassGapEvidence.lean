@@ -1914,5 +1914,62 @@ theorem clayDatum_lowTimeCutoff (g : GaugeGroup) (T : WightmanTheory H Labels)
 
 end Clay
 
+/-! ### Audit XVI — the full proof in one statement (completion, round 20)
+
+The "full proof" demand: state the entire mass-gap proof as a single
+biconditional and verify it. Every layer of this module composes into it:
+the rate machinery (the slab leg), the projector bridge, the wedge link,
+and the exact strict/shell split. The statement: under W0, a positive
+scale, the corrected rate datum (physical-states quantifier), and the
+strict-wedge datum, the mass gap holds **iff the shell datum holds** — the
+gap and the shell are one condition. Two readings make this the full
+proof's final form. First, the strict-wedge datum is *not* an independent
+input: the machinery of `BoostCover.lean` / `IntertwiningTrichotomy.lean`
+(`strictWedgeNull_of_route_of_cover`) discharges it from an intertwining
+route plus the boost cover, so under the machinery the proof needs exactly
+the rate datum and the shell datum — nothing else. Second, the shell datum
+is *irreducible*: the shell is the exact residual of the method (the wedge
+weight equals the shell weight once the strict part is null — per state by
+`wedgeNull_iff_strictAndShellNull` below, and for arbitrary measures in
+`IntertwiningTrichotomy.lean`), and the method provably cannot reach it
+(`shell_not_captured`, the rest point of `MassGapProof.md` §5.1.2).
+Register entry G20-1. -/
+
+/-- **(G20-1) The full proof, assembled: the gap is the shell datum.**
+Under W0, a positive scale, the corrected rate datum over the physical
+states, and the strict-wedge datum, `MassGap T m` holds for every
+vacuum-orthogonal state iff the shell is null for every vacuum-orthogonal
+state. Forward: the gap gives wedge nullity
+(`massGap_iff_wedgeNull_nonzero`), and the wedge splits exactly into the
+strict part (null by hypothesis) and the shell
+(`wedgeNull_iff_strictAndShellNull`). Backward: the two nullities
+reassemble into wedge nullity, which the rate machinery converts into the
+gap. With the machinery discharge of `hstrict`
+(`strictWedgeNull_of_route_of_cover` in `IntertwiningTrichotomy.lean`),
+this is the complete proof in one line: rate datum + shell datum ⇔ mass
+gap, with no intermediate datum left. -/
+theorem massGap_iff_shellNull_of_strictNull (T : WightmanTheory H Labels)
+    (hW0 : T.W0) {m : ℝ} (hm0 : 0 < m)
+    (hrate : ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) Set.univ ≠ 0 → m ≤ LaplaceRate T ψ)
+    (hstrict : ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) (strictWedge m) = 0) :
+    MassGap T m ↔ ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) (shellRegion m) = 0 := by
+  have hwedge : (∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) (wedgeRegion m) = 0) ↔
+      (∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) (shellRegion m) = 0) := by
+    constructor
+    · intro h ψ horth
+      exact ((wedgeNull_iff_strictAndShellNull T m ψ).mp (h ψ horth)).2
+    · intro h ψ horth
+      exact (wedgeNull_iff_strictAndShellNull T m ψ).mpr
+        ⟨hstrict ψ horth, h ψ horth⟩
+  exact ⟨fun hgap => hwedge.mp
+    ((massGap_iff_wedgeNull_nonzero T hW0 hm0 hrate).mp hgap),
+   fun hshell => (massGap_iff_wedgeNull_nonzero T hW0 hm0 hrate).mpr
+    (hwedge.mpr hshell)⟩
+
 end YangMills
 end

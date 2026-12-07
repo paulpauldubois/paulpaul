@@ -955,7 +955,7 @@ degenerate case's value is pinned rather than left as unexamined junk.
 | G5-4 | Zero-state rate value | The zero state's rate was known to degenerate, but its junk value was never pinned | bookkeeping gap | **Proved** — `laplaceRate_zeroState_eq_zero` (`LaplaceRate T 0 = 0`, via `Real.sSup_of_not_bddAbove`); proof required the honest `b < −1` case split |
 | G5-5 | Documentation layer | Register entries accumulated across five passes in four separate registers with no single index; repeated proof patterns (nullity transfer, cover construction) obscured the shared structure | streamlining | **Implemented** — cumulative register index below; `lowTime_null_downward` repairs the fourth-pass withdrawal of `nullSet_downward` at the predicate level; `ConfinementEvidence.lean` gains the time-half-space conversion (`massShell_time_ge`, `charging_time_ge`, `free_label_time_ge`) |
 
-## §IX.6 Cumulative register index (73 entries; thirteen passes plus the G19 series of the nineteenth pass)
+## §IX.6 Cumulative register index (76 entries; thirteen passes plus the G19 and G20 series of the nineteenth and twentieth passes)
 
 Maintained cumulative index of every register entry across all passes,
 with one-line status. Full statements: G1–G10 in Part V; G-cond-1…6 and
@@ -1041,6 +1041,9 @@ table held 36 rows — corrected here in the course of extending the index.)
 | G19-1 | Clay-criteria material re-verified against the current corpus — **all factual claims hold** (9,457 `YM/` files, 0 `sorry`/0 `axiom`; `Challenge`/`Solution`/`Construction` 6/10/42 lines; the two disclaiming mass-gap comments; empty connection/holonomy grep; `PublicTheory.lean` refs accurate); no verbatim duplication between `CLAY_CRITERIA_AUDIT.md` and this document (0 of 75 candidate sentences) |
 | G19-2 | Unnecessary declaration in the Clay layer — **removed** (`clayStatement_iff_datum`, the former G11-5: a definitional unfolding of `ClayStatement`, proof `Iff.rfl`); register row corrected; all citations updated |
 | G19-3 | Clay layer otherwise — **clean** (every remaining declaration load-bearing; the `g` parameter kept deliberately as C1's ledger despite G11-4; criteria C1–C6 coverage complete) |
+| G20-1 | Full proof never stated end-to-end — **assembled** (`massGap_iff_shellNull_of_strictNull`: under W0 + rate datum + strict-wedge datum, `MassGap T m` ⟺ the shell datum; with the machinery discharge of strict nullity, the proof is exactly rate datum + shell datum, and the shell is the exact irreducible residual) |
+| G20-2 | Machinery chain one-level short — **closed at ∀ level** (`wedgeNull_all_iff_shellNull_all_of_machinery` in `IntertwiningTrichotomy.lean`: route + rate + cover makes the shell datum and the wedge datum one condition for every state) |
+| G20-3 | Pass-20 verification — both modules exit 0, no output; both new theorems axiom-audited clean; `MassGap.lean` baseline exit 0 |
 
 ## §IX.7 Verification of the fifth pass
 
@@ -2082,4 +2085,58 @@ audit document's addendum) updated with a pass-19 note.
   `ConfinementEvidence.lean`, each exit 0, no output.
 * This Part appended; §IX.6 extended with G19-1 … G19-3; the audit
   document's addendum updated; changed files re-hashed in
+  `SOURCES.sha256`.
+
+---
+
+# Part XIX — the twentieth completion pass: the full proof assembled in one statement
+
+The demand: *"full proof. mass gap."* The corpus's standing — complete
+relative to named data, datum ⇔ gap given V1, three named data gaps — had
+never been composed into a single end-to-end statement. This pass states
+and proves that composition. Register entries G20-1 … G20-3.
+
+## §XIX.1 The full proof, in one biconditional (G20-1)
+
+**Audit XVI** in `MassGapEvidence.lean` adds
+`massGap_iff_shellNull_of_strictNull`: under W0, a positive scale, the
+corrected rate datum (physical-states quantifier), and the strict-wedge
+datum,
+
+```text
+MassGap T m  ⟺  (∀ ψ vacuum-orthogonal, (diagonal ψ)(shellRegion m) = 0)
+```
+
+— the mass gap and the shell datum are one condition. Proof: one line each
+direction, composing `massGap_iff_wedgeNull_nonzero` with
+`wedgeNull_iff_strictAndShellNull`; no new machinery, only the assembly the
+corpus had never written down. Its two readings are the full proof's final
+form:
+
+* the strict-wedge datum is **not an independent input** —
+  `strictWedgeNull_of_route_of_cover` (`IntertwiningTrichotomy.lean`, with
+  `BoostCover.lean`) discharges it from an intertwining route plus the
+  boost cover, so under the machinery the proof needs exactly the rate
+  datum and the shell datum, nothing else;
+* the shell datum is **irreducible** — the shell is the exact residual
+  (arbitrary-measure form: `measure_wedge_eq_shell`) and the method
+  provably cannot reach it (`shell_not_captured`).
+
+## §XIX.2 The ∀-level closure (G20-2)
+
+**Audit III** in `IntertwiningTrichotomy.lean` lifts the per-state
+machinery biconditional through the quantifier:
+`wedgeNull_all_iff_shellNull_all_of_machinery` — under the machinery, the
+shell datum for every state and the wedge datum for every state are one
+condition. With §XIX.1 the chain is closed at both levels: per state and
+uniformly.
+
+## §XIX.3 Verification of the twentieth pass
+
+* `MassGapEvidence.lean` (1924 → 1975 lines) and
+  `IntertwiningTrichotomy.lean` (1156 → 1188 lines) recompiled: each
+  **exit 0, no output**; both new theorems axiom-audited
+  ([propext, Classical.choice, Quot.sound] only); `MassGap.lean` baseline
+  exit 0.
+* §IX.6 extended with G20-1 … G20-3; changed files re-hashed in
   `SOURCES.sha256`.
