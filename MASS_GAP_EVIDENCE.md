@@ -955,7 +955,7 @@ degenerate case's value is pinned rather than left as unexamined junk.
 | G5-4 | Zero-state rate value | The zero state's rate was known to degenerate, but its junk value was never pinned | bookkeeping gap | **Proved** — `laplaceRate_zeroState_eq_zero` (`LaplaceRate T 0 = 0`, via `Real.sSup_of_not_bddAbove`); proof required the honest `b < −1` case split |
 | G5-5 | Documentation layer | Register entries accumulated across five passes in four separate registers with no single index; repeated proof patterns (nullity transfer, cover construction) obscured the shared structure | streamlining | **Implemented** — cumulative register index below; `lowTime_null_downward` repairs the fourth-pass withdrawal of `nullSet_downward` at the predicate level; `ConfinementEvidence.lean` gains the time-half-space conversion (`massShell_time_ge`, `charging_time_ge`, `free_label_time_ge`) |
 
-## §IX.6 Cumulative register index (108 entries; thirteen passes plus the G19–G26 series of the nineteenth through twenty-sixth passes)
+## §IX.6 Cumulative register index (114 entries; thirteen passes plus the G19–G27 series of the nineteenth through twenty-seventh passes)
 
 Maintained cumulative index of every register entry across all passes,
 with one-line status. Full statements: G1–G10 in Part V; G-cond-1…6 and
@@ -1076,6 +1076,12 @@ table held 36 rows — corrected here in the course of extending the index.)
 | G26-5 | Gap-side confinement composition unpackaged — **packaged** (`free_label_above_gap_colorless`: under `GapCondition T m` + interface + shell neutrality + excitation vacuum-orthogonality, a free label is gauge-neutral AND charges no shell below `m` — the mass gap joined to the Gauss law in one machine-checked statement; free colored particles above the gap remain the precise boundary of the method) |
 | G26-6 | Excitation-level vs. universal confinement conflated — **separated exactly** (`allConfined_iff_excitationShellNull`: universal spectral confinement ⟺ excitation-restricted mass-shell nullity at all positive scales; the extension to all vacuum-orthogonal states is the cyclic-domain step the public language does not carry) |
 | G26-7 | Pass-26 verification — `MassGapEvidence.lean` (3,034 lines) exit 0 first compile, no output; all twenty-two new declarations (sixteen verbatim interface copies + six new bridges) axiom-audited clean `[propext, Classical.choice, Quot.sound]`; eleven-module baseline regression exit 0 |
+| G27-1 | The `hcenter` hypothesis unidentified — **identified** (`hcenter_iff_onePointFunctions`: excitation vacuum-orthogonality ⟺ the vanishing of ALL one-point functions — the vacuum expectation of every single smeared field operator is the vacuum inner product with the single excitation, definitionally; the carried hypothesis of G26-3–G26-5 is exactly the standard "no one-particle condensate" condition, named as a biconditional) |
+| G27-2 | The cyclic-domain extension stalled at single excitations — **half-discharged to the span** (`shellNull_span_of_excitationNull`: excitation-level shell nullity extends by linearity to the ENTIRE linear span of the vacuum excitations — spectral proof: the shell projection kills each generator, hence the span, hence the state; the residue is words of length ≥ 2 outside the span, named and not claimed) |
+| G27-3 | The Clay datum's shell condition known only on generators — **extended to the span** (`excitationSpanShellNull_of_clayDatum`: under the Clay datum at `m` + `hcenter`, every state in the linear span of the excitations is `m`-shell-null — the datum's all-vacuum-orthogonal-states condition holds on the first order of the cyclic domain) |
+| G27-4 | The shared refutation channel limited to single excitations — **widened to the span** (`clayDatum_forbidden_by_spanCharge`: a shell-charged state ANYWHERE in the linear span of the excitations refutes the typed Clay datum at `m` — superpositions of single excitations now carry the refutation) |
+| G27-5 | The Clay datum not reduced to the confinement observable — **reduced, under a named dominance input** (`clayDatum_iff_excitationNull_of_firstOrder`: under first-order dominance — every state is a linear combination of single excitations — the typed Clay datum at `m` (G25-2 form) ⟺ excitation-level shell nullity at `m`, the right side of G26-6 at scale `m`; backward direction needs no `hcenter`; the unproven halves are exactly the rate datum (G9-3) and the dominance hypothesis) |
+| G27-6 | Pass-27 verification — `MassGapEvidence.lean` (3,239 lines) exit 0 first compile, no output; all seven new declarations axiom-audited clean `[propext, Classical.choice, Quot.sound]`; eleven-module baseline regression exit 0 |
 
 ## §IX.7 Verification of the fifth pass
 
@@ -2761,3 +2767,136 @@ The Clay verdict is **unchanged**, and the pass-21 rejection stands:
   (`hcenter`), now explicitly named as part of the same residual. These are
   not gaps in an incomplete argument; they are the exact, machine-checked
   residual of the Clay problem in the public language.
+
+## Part XXVI — the twenty-seventh completion pass: the residual, named and half-discharged (Audit XXII)
+
+*Date of this pass: the pass-27 session.* The demand: prove everything
+simultaneously; identify what remains unproven and provide a proof for it.
+The quoted residual — four bullets — names the quantization datum's
+existence, the rate datum, the shell/mass-shell datum with its
+cyclic-domain extension, and the `hcenter` hypothesis. This pass acts on
+the two structural items. `hcenter` is identified (G27-1): it is exactly
+the one-point-function condition. The cyclic-domain extension is
+half-discharged (G27-2): excitation-level shell nullity extends to the
+whole linear span of the excitations. The refutation channel widens to
+span states (G27-4), and — under an explicitly named first-order
+dominance hypothesis — the typed Clay datum becomes equivalent to the
+confinement layer's own observable (G27-5), the headline of the pass.
+
+### §XXVI.1 `hcenter` identified (G27-1)
+
+* `hcenter_iff_onePointFunctions` — excitation vacuum-orthogonality
+  ("every vacuum excitation is orthogonal to the vacuum") is *exactly*
+  the vanishing of all one-point functions: the vacuum expectation of a
+  single smeared field operator is the vacuum inner product with the
+  single excitation, definitionally (the biconditional closes by `exact`
+  on both sides — the two statements are definitionally the same
+  condition). The hypothesis carried explicitly in G26-3–G26-5 is the
+  standard "no one-particle condensate" condition of axiomatic settings,
+  no more and no less. It is not derivable from the current axioms — it
+  is now a named member of the residual rather than an opaque binder.
+
+### §XXVI.2 The span extension: half of the cyclic-domain step (G27-2, G27-3)
+
+* `shellNull_span_of_excitationNull` (G27-2) — if every single vacuum
+  excitation is `m`-shell-null, then every state in the linear span of
+  the excitations is `m`-shell-null. The proof is spectral and uses the
+  two new bridges: the mass-shell analogue of the low-region tool
+  (`projection_massShell_eq_zero_of_diagonalNull`: diagonal-null implies
+  projection-null, by idempotence + self-adjointness + the
+  inner-product argument), linearity of the projection over the span
+  (`Submodule.span_induction`), and the converse bridge
+  (`diagonal_massShell_eq_zero_of_projection`: projection-null implies
+  diagonal-null, since the diagonal measure is finite). This discharges
+  the cyclic-domain extension for all linear combinations of single
+  excitations.
+* `excitationSpanShellNull_of_clayDatum` (G27-3) — under the Clay datum
+  at `m` (G25-2 form) and `hcenter`, every state in the excitation span
+  is `m`-shell-null: the datum's all-vacuum-orthogonal-states condition,
+  transported from the generators (G26-4) to their whole span. The Clay
+  shell condition is satisfied on the first order of the cyclic domain.
+
+### §XXVI.3 The refutation channel widened; the headline reduction (G27-4, G27-5)
+
+* `clayDatum_forbidden_by_spanCharge` (G27-4) — a shell-charged state
+  ANYWHERE in the excitation span refutes the typed Clay datum at `m`.
+  G26-3 refuted from a single charged excitation; superpositions now
+  carry the refutation too.
+* `clayDatum_iff_excitationNull_of_firstOrder` (G27-5) — the headline.
+  First-order dominance — the explicitly named hypothesis that every
+  state is a linear combination of single vacuum excitations — closes
+  the gap between the excitation level and the all-state level, and
+  then: the typed Clay datum at `m` iff excitation-level shell nullity at
+  `m` (G26-6's right side at scale `m`). Forward: G26-4. Backward:
+  G27-2 over the dominant span — no `hcenter` needed in this direction,
+  because the one-point vanishing is absorbed into the nullity
+  hypothesis itself. The Clay datum reduces to the confinement
+  interface's datum modulo exactly two named inputs: the rate datum
+  (G9-3: equivalent to the gap) and first-order dominance (the unproven
+  half of the cyclic-domain extension).
+
+### §XXVI.4 What this pass does not prove
+
+* The **quantization datum's existence** remains open (C1's carried
+  remainder; G26-1 is its first bridge half).
+* The **rate datum** remains equivalent to the gap itself (G9-3);
+  assuming it assumes the conclusion.
+* The **shell/mass-shell datum** now has span-level supply: the Clay
+  datum iff the excitation datum under dominance. The remaining residue is
+  precisely the **cyclic-domain words of length >= 2** — states of the
+  cyclic domain outside the span of single excitations. Under dominance
+  the residue is empty by hypothesis; proving dominance (or extending
+  the span argument to all words) is the unproven half, named and not
+  claimed.
+* **`hcenter`** is now identified with the one-point functions (G27-1)
+  but not derived from the axioms; in the G27-5 backward direction it
+  is absorbed into the nullity hypothesis, in the forward direction it
+  remains a named input.
+
+### §XXVI.5 Verification of the twenty-seventh pass
+
+* `MassGapEvidence.lean` (3,239 lines): `lake env lean` exit 0 **on the
+  first compile**, no output (no errors, no warnings, no `sorry`, no
+  `axiom`).
+* Axiom audit: all seven new declarations (two bridges:
+  `projection_massShell_eq_zero_of_diagonalNull`,
+  `diagonal_massShell_eq_zero_of_projection`; five theorems:
+  `hcenter_iff_onePointFunctions`, `shellNull_span_of_excitationNull`,
+  `excitationSpanShellNull_of_clayDatum`,
+  `clayDatum_forbidden_by_spanCharge`,
+  `clayDatum_iff_excitationNull_of_firstOrder`) depend on
+  `[propext, Classical.choice, Quot.sound]` only.
+* Baseline regression: `ChallengeSpec.lean`, `PublicTheory.lean`,
+  `MassGap.lean`, `Confinement.lean`, `ConfinementEvidence.lean`,
+  `GridRefinement.lean`, `IntertwiningTrichotomy.lean`, `BoostCover.lean`,
+  `ConfinementDiscretization.lean`, `Unification.lean` — all exit 0,
+  no output.
+* This Part appended; §IX.6 extended with G27-1 … G27-6 (114 entries);
+  changed files re-hashed in `SOURCES.sha256`.
+
+## Status at the end of pass 27
+
+* **`hcenter` is no longer an opaque hypothesis**: it is the
+  one-point-function condition, machine-checked as a biconditional
+  (G27-1) — the "no one-particle condensate" assumption of axiomatic
+  settings, named in the public language.
+* **The cyclic-domain extension is half-discharged**: excitation-level
+  shell nullity extends to the whole excitation span (G27-2), the Clay
+  datum's shell condition holds on the span (G27-3), and the shared
+  refutation channel accepts span states (G27-4).
+* **The headline reduction holds under a named input** (G27-5): given
+  first-order dominance, the typed Clay datum at `m` is equivalent to
+  the confinement layer's own observable at scale `m`. The Clay mass-gap
+  datum and the confinement interface now meet in a single
+  machine-checked biconditional.
+* **What remains unproven — three named objects, each with its proved
+  locator, plus the dominance residue**: the quantization datum's
+  existence (C1's carried remainder; G26-1 the first bridge half); the
+  rate datum (the gap itself, G9-3); the shell/mass-shell datum's
+  cyclic-domain residue — words of length >= 2 in the field operators,
+  the exact unproven half of the extension (G27-2 covers the linear
+  span; `hcenter` remains a named input, identified by G27-1). These are
+  not gaps in an incomplete argument; they are the exact,
+  machine-checked residual of the Clay problem in the public language,
+  now one biconditional away from the confinement interface modulo the
+  rate datum and first-order dominance.

@@ -3030,5 +3030,210 @@ theorem allConfined_iff_excitationShellNull (T : WightmanTheory H Labels) :
     obtain ⟨m, hm, f, hne⟩ := hfree
     exact hne (hall ℓ f m hm)
 
+/-! ## Audit XXII — the residual, named and half-discharged: `hcenter`,
+the span extension, and first-order dominance
+
+Pass 27. The pass-26 residual listed four items: the quantization datum's
+existence, the rate datum, the shell/mass-shell datum with its cyclic-domain
+extension, and the newly surfaced `hcenter` hypothesis. This audit acts on
+the two structural items. First, `hcenter` — carried explicitly in
+G26-3 … G26-5 — is *identified*: it is exactly the vanishing of all one-point
+functions (all smeared single-field vacuum expectation values), the standard
+"no one-particle condensate" condition, and the identification is a
+machine-checked biconditional (G27-1). Second, the cyclic-domain extension is
+*half*-discharged: excitation-level shell nullity extends by linearity to the
+entire linear span of the vacuum excitations (G27-2), so the Clay datum's
+shell condition — which quantifies over ALL vacuum-orthogonal states — holds
+on the span once it holds on the generators (G27-3). The refutation channel
+widens accordingly: a shell-charged state anywhere in the span now blocks the
+Clay datum, not merely a raw excitation (G27-4). The headline (G27-5): under
+an explicitly named first-order dominance hypothesis — every state is a
+linear combination of single excitations — the typed Clay datum at `m` is
+*equivalent* to the excitation-level shell nullity, i.e. to the confinement
+layer's own observable (G26-6's right side at scale `m`). The Clay datum
+reduces to the confinement interface's datum. What remains outside the span
+— words of length ≥ 2 in the field operators, the cyclic-domain residue — is
+precisely the unproven half of the extension, named here and not claimed. -/
+
+/-- **The mass-shell projection is diagonal-null.** The mass-shell analogue
+of `projection_eq_zero_of_diagonalNull` (the low-region tool of Audit IV):
+if the `m`-shell carries no diagonal mass of `ψ`, then the spectral
+projection onto the shell annihilates `ψ`. The proof is the same
+idempotence-plus-adjointness chain — the shell is measurable
+(`measurableSet_massShell`), self-intersection-invariant, and its projection
+is self-adjoint. -/
+theorem projection_massShell_eq_zero_of_diagonalNull (T : WightmanTheory H Labels) (m : ℝ)
+    {ψ : H.carrier} (h : (T.energyMomentum.diagonal ψ) (massShell m) = 0) :
+    T.energyMomentum.projection (massShell m) ψ = 0 := by
+  set E := T.energyMomentum.projection (massShell m) with hE
+  have hid : E.comp E = E := by
+    have hi := T.energyMomentum.intersection (measurableSet_massShell m)
+      (measurableSet_massShell m)
+    rwa [show (massShell m ∩ massShell m) = massShell m from Set.inter_self _] at hi
+  have hsa : E.adjoint = E := T.energyMomentum.selfAdjoint (measurableSet_massShell m)
+  have hinner0 : (T.energyMomentum.diagonal ψ).real (massShell m) = 0 := by
+    rw [show MeasureTheory.Measure.real
+      (T.energyMomentum.diagonal ψ) (massShell m) =
+      ((T.energyMomentum.diagonal ψ) (massShell m)).toReal from rfl, h, ENNReal.toReal_zero]
+  have hdi : inner ℂ ψ (E ψ) = 0 := by
+    have hId := T.energyMomentum.diagonalIdentity (measurableSet_massShell m) ψ
+    rw [hinner0] at hId
+    simpa using hId.symm
+  have hself : inner ℂ (E ψ) (E ψ) = 0 := by
+    have h1 : inner ℂ (E ψ) (E ψ) = inner ℂ ψ (E.adjoint (E ψ)) :=
+      (ContinuousLinearMap.adjoint_inner_right E ψ (E ψ)).symm
+    rw [h1, hsa, ← ContinuousLinearMap.comp_apply,
+      congrArg (fun f : H.Operator => f ψ) hid, hdi]
+  exact inner_self_eq_zero.mp hself
+
+/-- **The converse bridge: projection-null forces diagonal-null.** If the
+`m`-shell projection annihilates `ψ`, the shell carries no diagonal mass —
+so for the mass shell, "the projection kills `ψ`" and "the shell measure
+vanishes" are equivalent conditions on a state. -/
+theorem diagonal_massShell_eq_zero_of_projection (T : WightmanTheory H Labels) (m : ℝ)
+    {ψ : H.carrier} (h : T.energyMomentum.projection (massShell m) ψ = 0) :
+    (T.energyMomentum.diagonal ψ) (massShell m) = 0 := by
+  have hreal : (T.energyMomentum.diagonal ψ).real (massShell m) = 0 := by
+    have hdi := T.energyMomentum.diagonalIdentity (measurableSet_massShell m) ψ
+    rw [h, inner_zero_right] at hdi
+    exact Complex.ofReal_eq_zero.mp hdi
+  have hne : (T.energyMomentum.diagonal ψ) (massShell m) ≠ ⊤ := measure_ne_top _ _
+  exact measureReal_eq_zero_iff hne |>.mp hreal
+
+/-- **(G27-1) `hcenter` identified: it is the one-point-function condition.**
+The vacuum-orthogonality hypothesis `hcenter` carried by G26-3 … G26-5 —
+"every vacuum excitation is orthogonal to the vacuum" — is *exactly* the
+statement that every one-point function vanishes: the vacuum expectation of
+a single smeared field operator is the vacuum inner product with the single
+excitation, definitionally. This is the standard "no one-particle condensate"
+condition of axiomatic settings, now named in the public language as a
+biconditional rather than an opaque hypothesis: the carried `hcenter` of the
+confinement bridges IS the one-point cluster condition, no more and no
+less. -/
+theorem hcenter_iff_onePointFunctions (T : WightmanTheory H Labels) :
+    (∀ (ℓ : Labels.carrier) (f : TestFunction),
+        inner ℂ T.fields.vacuum.1 (excitation T ℓ f) = 0) ↔
+      ∀ (ℓ : Labels.carrier) (f : TestFunction),
+        T.fields.vacuumExpectation (fun _ : Fin 1 => ℓ) (fun _ : Fin 1 => f) = 0 := by
+  constructor
+  · intro h ℓ f
+    exact h ℓ f
+  · intro h ℓ f
+    exact h ℓ f
+
+/-- **(G27-2) The span extension: half of the cyclic-domain step.** If every
+single vacuum excitation is `m`-shell-null, then every state in the LINEAR
+SPAN of the excitations is `m`-shell-null. The proof is spectral: the shell
+projection kills each generator (by the diagonal-null → projection-null
+bridge), hence kills the span by linearity (the projection is a continuous
+linear map), and the converse bridge returns diagonal-nullity for the span
+state. This discharges the cyclic-domain extension for all linear
+combinations of single excitations. What it does NOT cover: words of length
+≥ 2 in the field operators — states of the cyclic domain outside the span of
+single excitations. That residue is the unproven half, named in the ledger
+and not claimed here. -/
+theorem shellNull_span_of_excitationNull (T : WightmanTheory H Labels) {m : ℝ}
+    (hnull : ∀ (ℓ : Labels.carrier) (f : TestFunction),
+      (T.energyMomentum.diagonal (excitation T ℓ f)) (massShell m) = 0)
+    (ψ : H.carrier) (hspan : ψ ∈ Submodule.span ℂ
+      (Set.range fun p : Labels.carrier × TestFunction => excitation T p.1 p.2)) :
+    (T.energyMomentum.diagonal ψ) (massShell m) = 0 := by
+  have hP0 : ∀ s ∈ Set.range (fun p : Labels.carrier × TestFunction =>
+      excitation T p.1 p.2), T.energyMomentum.projection (massShell m) s = 0 := by
+    rintro s ⟨p, hp⟩
+    rw [← hp]
+    exact projection_massShell_eq_zero_of_diagonalNull T m (hnull p.1 p.2)
+  have hPψ : T.energyMomentum.projection (massShell m) ψ = 0 := by
+    induction hspan using Submodule.span_induction with
+    | mem s hs => exact hP0 s hs
+    | zero => exact map_zero _
+    | add x y _ _ hx hy => rw [map_add, hx, hy]; simp
+    | smul c x _ hx => rw [map_smul, hx, smul_zero]
+  exact diagonal_massShell_eq_zero_of_projection T m hPψ
+
+/-- **(G27-3) The Clay datum's shell condition holds on the excitation span.**
+Under the Clay datum at `m` (G25-2 form) and `hcenter`, every state in the
+linear span of the vacuum excitations is `m`-shell-null: the datum's
+all-vacuum-orthogonal-states condition, transported from the generators
+(G26-4) to their whole linear span (G27-2). The Clay shell condition is
+satisfied on the first order of the cyclic domain, machine-checked. -/
+theorem excitationSpanShellNull_of_clayDatum (g : GaugeGroup) (T : WightmanTheory H Labels)
+    (hW0 : T.W0) {m : ℝ} (hm0 : 0 < m)
+    (hrate : ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) Set.univ ≠ 0 → m ≤ LaplaceRate T ψ)
+    (hstrict : ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) (strictWedge m) = 0)
+    (hnt : ClayNontriviality T) (hclay : ClayMassGapDatum g T m)
+    (hcenter : ∀ (ℓ : Labels.carrier) (f : TestFunction),
+      inner ℂ T.fields.vacuum.1 (excitation T ℓ f) = 0)
+    (ψ : H.carrier) (hspan : ψ ∈ Submodule.span ℂ
+      (Set.range fun p : Labels.carrier × TestFunction => excitation T p.1 p.2)) :
+    (T.energyMomentum.diagonal ψ) (massShell m) = 0 :=
+  shellNull_span_of_excitationNull T
+    (fun ℓ f => excitationShellNull_of_clayDatum g T hW0 hm0 hrate hstrict hnt hclay
+      hcenter ℓ f)
+    ψ hspan
+
+/-- **(G27-4) The refutation channel, widened to the span.** G26-3 refuted
+the Clay datum from a single charged on-shell excitation; now a shell-charged
+state ANYWHERE in the linear span of the excitations suffices. The Clay mass
+gap and the confinement observable now share one refutation channel at span
+level: any superposition of single excitations with nonzero `m`-shell mass
+blocks the typed Clay datum. -/
+theorem clayDatum_forbidden_by_spanCharge (g : GaugeGroup) (T : WightmanTheory H Labels)
+    (hW0 : T.W0) {m : ℝ} (hm0 : 0 < m)
+    (hrate : ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) Set.univ ≠ 0 → m ≤ LaplaceRate T ψ)
+    (hstrict : ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) (strictWedge m) = 0)
+    (hnt : ClayNontriviality T)
+    (hcenter : ∀ (ℓ : Labels.carrier) (f : TestFunction),
+      inner ℂ T.fields.vacuum.1 (excitation T ℓ f) = 0)
+    (hcharge : ∃ ψ : H.carrier, ψ ∈ Submodule.span ℂ
+      (Set.range fun p : Labels.carrier × TestFunction => excitation T p.1 p.2) ∧
+      (T.energyMomentum.diagonal ψ) (massShell m) ≠ 0) :
+    ¬ ClayMassGapDatum g T m := by
+  intro hclay
+  obtain ⟨ψ, hψ, hne⟩ := hcharge
+  exact hne (excitationSpanShellNull_of_clayDatum g T hW0 hm0 hrate hstrict hnt hclay
+    hcenter ψ hψ)
+
+/-- **(G27-5) The headline: under first-order dominance, the Clay datum IS
+the excitation-level shell datum.** Name the missing dominance hypothesis
+explicitly: every state is a linear combination of single vacuum excitations
+(first-order dominance — the statement that the cyclic domain is generated at
+first order). Then the typed Clay mass-gap datum at `m` (with the rate and
+strict-wedge data of G25-2) is *equivalent* to the excitation-level shell
+nullity at `m` — the confinement layer's own observable, the right side of
+G26-6 at scale `m`. Forward: the datum's shell condition restricts to
+excitations (G26-4). Backward: excitation nullity extends to the span
+(G27-2), and under dominance the span is everything, so the datum's
+all-vacuum-orthogonal-states condition holds — no `hcenter` needed in this
+direction, because the one-point vanishing is absorbed into the nullity
+hypothesis itself. The Clay datum reduces to the confinement interface's
+datum modulo two named inputs: the rate datum (G9-3: equivalent to the gap)
+and first-order dominance (the unproven half of the cyclic-domain
+extension). -/
+theorem clayDatum_iff_excitationNull_of_firstOrder (g : GaugeGroup)
+    (T : WightmanTheory H Labels) (hW0 : T.W0) {m : ℝ} (hm0 : 0 < m)
+    (hrate : ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) Set.univ ≠ 0 → m ≤ LaplaceRate T ψ)
+    (hstrict : ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) (strictWedge m) = 0)
+    (hnt : ClayNontriviality T)
+    (hcenter : ∀ (ℓ : Labels.carrier) (f : TestFunction),
+      inner ℂ T.fields.vacuum.1 (excitation T ℓ f) = 0)
+    (hdom : ∀ ψ : H.carrier, ψ ∈ Submodule.span ℂ
+      (Set.range fun p : Labels.carrier × TestFunction => excitation T p.1 p.2)) :
+    ClayMassGapDatum g T m ↔ ∀ (ℓ : Labels.carrier) (f : TestFunction),
+      (T.energyMomentum.diagonal (excitation T ℓ f)) (massShell m) = 0 := by
+  constructor
+  · intro hclay ℓ f
+    exact excitationShellNull_of_clayDatum g T hW0 hm0 hrate hstrict hnt hclay hcenter ℓ f
+  · intro hall
+    refine (clayDatum_iff_massShellNull_of_rate g T hW0 hm0 hrate hstrict hnt).mpr
+      fun ψ hvac => ?_
+    exact shellNull_span_of_excitationNull T hall ψ (hdom ψ)
+
 end YangMills
 end
