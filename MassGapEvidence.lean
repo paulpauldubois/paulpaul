@@ -1973,6 +1973,7 @@ theorem massGap_iff_shellNull_of_strictNull (T : WightmanTheory H Labels)
 
 /- The entrywise norm structure on matrices is scoped in Mathlib (`Matrix.Norms.Elementwise`); this section's typed connection variable and its Yang–Mills action use it. -/
 open scoped Matrix.Norms.Elementwise
+open scoped Matrix ComplexConjugate
 
 /-! ### Audit XVII — the connection variable (completion, round 22)
 
@@ -2265,6 +2266,266 @@ theorem ymAction_extremes_of_isSimple (g : GaugeGroup) (hs : GaugeGroup.IsSimple
   obtain ⟨⟨X, hX, Y, hY, hne⟩, _⟩ := hs
   exact ⟨zeroConnection g, ymAction_zeroConnection g,
     commutatorConnection g X Y hX hY, ymAction_commutatorConnection_eq_top g X Y hX hY hne⟩
+
+
+/-! ### Audit XIX — the action in the Clay normalization (completion, round 24)
+
+The demand: prove everything at once; identify what remains unproven and
+prove what can be proved. The resource displayed C1's classical action in
+exactly the form `S[A] = (1/4g²) ∫ tr(F ∧ *F)`. Three deliverables, all
+compositions of proved pieces. First (G24-1), the trace-form theorem: the
+proved entrywise density `∑_{μνij} ‖F_μν(x)_{ij}‖²` *is* the displayed
+trace density — `tr(M Mᴴ) = ∑_{ij} |M_{ij}|²` for every complex matrix,
+pointwise in `x` — so the action functional proved in Audits XVII–XVIII is
+the Clay action's coordinate form, not merely an analogue. Second (G24-2),
+the coupling normalization: `coupledAction A s = s · S[A]` with the Clay
+weight `clayNormalization κ = ofReal ((4κ²)⁻¹)`, and both extreme values
+transfer under any nonzero weight — the `1/(4g²)` factor changes nothing
+about the proved two-point structure. Third (G24-3, G24-4), gauge
+stability: the density is invariant under conjugation by any matrix with
+`uᴴu = 1` (Frobenius-unitary invariance of `tr(MMᴴ)`), and the conjugated
+commutator connection exists for every group whose Lie algebra is closed
+under the conjugation, with exactly the same curvature image, density, and
+(infinite) action. What remains unproven is unchanged — the quantization
+datum (C1), the rate datum (= the gap, G9-3), and the shell datum — and
+each remainder is still located by a proved theorem of this module.
+Register entries G24-1 … G24-5. -/
+
+/-- **(G24-1) The trace form: the proved entrywise density IS the Clay
+trace density.** For every complex matrix, `tr(M Mᴴ) = ∑_{ij} |M_{ij}|²`
+(the diagonal of `M Mᴴ` collects the squared row moduli). Applied to the
+curvature `F_μν(x)` (see `curvatureTerm_traceForm`), this identifies the
+proved Yang–Mills density of Audit XVII with the coordinate form of the
+displayed Clay density `tr(F ∧ *F)`: the entrywise quadratic form and the
+trace quadratic form are the same functional. -/
+theorem traceForm_eq {n : Type*} [Fintype n] (M : Matrix n n ℂ) :
+    Matrix.trace (M * Mᴴ) = ∑ i, ∑ j, ((Complex.normSq (M i j) : ℝ) : ℂ) := by
+  rw [Matrix.trace]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp only [Matrix.diag_apply, Matrix.mul_apply, Matrix.conjTranspose_apply]
+  exact Finset.sum_congr rfl fun j _ => Complex.mul_conj _
+
+/-- **The trace identification, coerced form**: the (ℂ-coerced) entrywise
+density of `F` equals `tr(F Fᴴ)` — the transport identifying the real
+density with the Clay trace density. -/
+theorem traceForm_coe {n : Type*} [Fintype n] (F : Matrix n n ℂ) :
+    ((∑ i, ∑ j, Complex.normSq (F i j) : ℝ) : ℂ) = Matrix.trace (F * Fᴴ) := by
+  rw [Complex.ofReal_sum (s := Finset.univ)
+    (f := fun i => ∑ j, Complex.normSq (F i j))]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Complex.ofReal_sum Finset.univ (fun j => Complex.normSq (F i j))]
+  simp only [Matrix.diag_apply, Matrix.mul_apply, Matrix.conjTranspose_apply]
+  exact Finset.sum_congr rfl fun j _ => (Complex.mul_conj (F i j)).symm
+
+/-- **The per-term trace identification.** For every connection, every
+pair of directions and every point: the (ℂ-coerced) density term
+`∑_{ij} ‖F_μν(x)_{ij}‖²` is the trace `tr(F_μν(x) F_μν(x)ᴴ)` — the exact
+coordinate form of the Clay display's `tr(F ∧ *F)` integrand. -/
+theorem curvatureTerm_traceForm {g : GaugeGroup} (A : GaugeField g) (μ ν : Axis)
+    (x : Spacetime) :
+    ((∑ i, ∑ j, Complex.normSq ((A.curvature μ ν x) i j) : ℝ) : ℂ)
+      = Matrix.trace ((A.curvature μ ν x) * (A.curvature μ ν x)ᴴ) :=
+  traceForm_coe _
+
+/-- **(G24-2) The Clay-normalized Yang–Mills action**: the proved action
+of Audit XVII multiplied by the coupling weight `s` — with
+`s = clayNormalization κ = 1/(4κ²)` this is exactly the displayed Clay
+action `S[A] = (1/4g²) ∫ tr(F ∧ *F)` in its proved coordinate form. -/
+noncomputable def coupledAction {g : GaugeGroup} (A : GaugeField g)
+    (s : ℝ≥0∞) : ℝ≥0∞ := s * ymAction A
+
+/-- **The Clay coupling weight** `1/(4g²)` for a coupling constant `κ`: as
+a nonnegative-real weight for `coupledAction`. -/
+noncomputable def clayNormalization (κ : ℝ) : ℝ≥0∞ :=
+  ENNReal.ofReal ((4 * κ ^ 2)⁻¹)
+
+theorem clayNormalization_ne_zero {κ : ℝ} (hκ : κ ≠ 0) : clayNormalization κ ≠ 0 := by
+  have h2 : (0:ℝ) < κ ^ 2 :=
+    lt_of_le_of_ne (sq_nonneg κ) (Ne.symm (pow_ne_zero 2 hκ))
+  have hpos : 0 < (4:ℝ) * κ ^ 2 := mul_pos (by norm_num) h2
+  exact ENNReal.ofReal_ne_zero_iff.mpr (inv_pos.mpr hpos)
+
+theorem coupledAction_zeroConnection (g : GaugeGroup) (s : ℝ≥0∞) :
+    coupledAction (zeroConnection g) s = 0 := by
+  rw [coupledAction, ymAction_zeroConnection, mul_zero]
+
+theorem coupledAction_commutatorConnection_eq_top (g : GaugeGroup)
+    (X Y : Matrix (Fin (g.n + 1)) (Fin (g.n + 1)) ℂ) (hX : X ∈ g.lieAlgebra)
+    (hY : Y ∈ g.lieAlgebra) (hne : X * Y - Y * X ≠ 0) {s : ℝ≥0∞} (hs0 : s ≠ 0) :
+    coupledAction (commutatorConnection g X Y hX hY) s = ⊤ := by
+  rw [coupledAction, ymAction_commutatorConnection_eq_top g X Y hX hY hne]
+  exact ENNReal.mul_top hs0
+
+/-- **(G24-2, main) Both extremes survive the Clay normalization.** For
+every simple gauge group and every nonzero coupling weight — in
+particular the Clay weight `1/(4κ²)` — the normalized action still
+attains `0` (zero connection) and `⊤` (commutator connection): the
+`1/(4g²)` factor of the displayed Clay action changes nothing about the
+proved two-point structure of the classical layer. -/
+theorem coupledAction_extremes_of_isSimple (g : GaugeGroup)
+    (hs : GaugeGroup.IsSimple g) {s : ℝ≥0∞} (hs0 : s ≠ 0) :
+    ∃ A : GaugeField g, coupledAction A s = 0 ∧ ∃ A' : GaugeField g,
+      coupledAction A' s = ⊤ := by
+  obtain ⟨A, h0, A', hT⟩ := ymAction_extremes_of_isSimple g hs
+  exact ⟨A, by rw [coupledAction, h0, mul_zero], A', by
+    rw [coupledAction, hT, ENNReal.mul_top hs0]⟩
+
+/-- **(G24-5) The Clay display, assembled.** Substituting the Clay weight:
+for every simple gauge group and every nonzero coupling constant, the
+displayed action `(1/4g²) · S[A]` attains both extremes. -/
+theorem clayDisplay_extremes (g : GaugeGroup) (hs : GaugeGroup.IsSimple g)
+    (κ : ℝ) (hκ : κ ≠ 0) :
+    ∃ A : GaugeField g, coupledAction A (clayNormalization κ) = 0 ∧
+      ∃ A' : GaugeField g, coupledAction A' (clayNormalization κ) = ⊤ :=
+  coupledAction_extremes_of_isSimple g hs (clayNormalization_ne_zero hκ)
+
+/-- **(G24-3) Density-level gauge stability: Frobenius-unitary invariance.**
+The Yang–Mills density is invariant under conjugation `F ↦ u F uᴴ` by any
+matrix `u` with `uᴴ u = 1` — the invariance of the Clay trace density
+under a constant gauge rotation, proved from cyclicity of the trace and
+the unitarity relation. -/
+theorem density_conj_invariant {n : Type*} [Fintype n] [DecidableEq n]
+    (u : Matrix n n ℂ) (hu : uᴴ * u = 1) (F : Matrix n n ℂ) :
+    ∑ i, ∑ j, Complex.normSq ((u * F * uᴴ) i j)
+      = ∑ i, ∑ j, Complex.normSq (F i j) := by
+  have e1 := traceForm_coe (u * F * uᴴ)
+  have hc : (u * F * uᴴ)ᴴ = u * Fᴴ * uᴴ := by
+    rw [Matrix.conjTranspose_mul, Matrix.conjTranspose_mul,
+      Matrix.conjTranspose_conjTranspose, Matrix.mul_assoc u Fᴴ (uᴴ)]
+  rw [hc] at e1
+  have hkey : Matrix.trace ((u * F * uᴴ) * (u * Fᴴ * uᴴ))
+      = Matrix.trace (F * Fᴴ) := by
+    rw [Matrix.mul_assoc u Fᴴ (uᴴ),
+      Matrix.mul_assoc (u * F) (uᴴ) (u * (Fᴴ * uᴴ)),
+      ← Matrix.mul_assoc (uᴴ) u (Fᴴ * uᴴ), hu, Matrix.one_mul,
+      Matrix.mul_assoc u F (Fᴴ * uᴴ),
+      ← Matrix.mul_assoc F Fᴴ (uᴴ),
+      Matrix.trace_mul_comm u ((F * Fᴴ) * uᴴ),
+      Matrix.mul_assoc (F * Fᴴ) (uᴴ) u, hu, Matrix.mul_one]
+  rw [hkey] at e1
+  exact Complex.ofReal_injective (e1.trans (traceForm_coe F).symm)
+
+/-- The conjugation conjugate of a product: the building block for the
+curvature of a conjugated connection. -/
+theorem conj_mul_conj {n : Type*} [Fintype n] [DecidableEq n]
+    (u : Matrix n n ℂ) (hu : uᴴ * u = 1) (P Q : Matrix n n ℂ) :
+    (u * P * uᴴ) * (u * Q * uᴴ) = u * (P * Q) * uᴴ := by
+  rw [Matrix.mul_assoc u Q (uᴴ),
+    Matrix.mul_assoc (u * P) (uᴴ) (u * (Q * uᴴ)),
+    ← Matrix.mul_assoc (uᴴ) u (Q * uᴴ), hu, Matrix.one_mul,
+    Matrix.mul_assoc u P (Q * uᴴ),
+    ← Matrix.mul_assoc P Q (uᴴ),
+    Matrix.mul_assoc u (P * Q) (uᴴ)]
+
+/-- The conjugated curvature difference: the conjugate image of the
+commutator `[P, Q] = P Q - Q P`. -/
+theorem conj_curv_sub {n : Type*} [Fintype n] [DecidableEq n]
+    (u : Matrix n n ℂ) (hu : uᴴ * u = 1) (P Q : Matrix n n ℂ) :
+    (u * P * uᴴ) * (u * Q * uᴴ) - (u * Q * uᴴ) * (u * P * uᴴ)
+      = u * (P * Q - Q * P) * uᴴ := by
+  rw [conj_mul_conj u hu, conj_mul_conj u hu,
+    ← Matrix.sub_mul (u * (P * Q)) (u * (Q * P)) (uᴴ),
+    ← Matrix.mul_sub u (P * Q) (Q * P)]
+
+/-- **(G24-4) The conjugated commutator connection.** The constant pair
+`(X, Y)` conjugated by `u`: a genuine connection whenever the Lie algebra
+is closed under the conjugation `Z ↦ u Z uᴴ` (automatic for the unitary
+gauge rotations of the group itself). -/
+noncomputable def conjCommutatorConnection (g : GaugeGroup)
+    (X Y : Matrix (Fin (g.n + 1)) (Fin (g.n + 1)) ℂ)
+    (u : Matrix (Fin (g.n + 1)) (Fin (g.n + 1)) ℂ)
+    (hlie : ∀ ν : Axis, u * (if ν = 0 then X else if ν = 1 then Y else 0)
+      * uᴴ ∈ g.lieAlgebra) : GaugeField g where
+  potential := fun _ ν => u * (if ν = 0 then X else if ν = 1 then Y else 0) * uᴴ
+  smooth := fun ν => by
+    by_cases h0 : ν = 0
+    · simpa [h0] using
+        (contDiff_const : ContDiff ℝ ⊤ (fun _ : Spacetime => u * X * uᴴ))
+    · by_cases h1 : ν = 1
+      · simpa [h0, h1] using
+          (contDiff_const : ContDiff ℝ ⊤ (fun _ : Spacetime => u * Y * uᴴ))
+      · simpa [h0, h1] using
+          (contDiff_const : ContDiff ℝ ⊤ (fun _ : Spacetime =>
+            (u * 0 * uᴴ : Matrix (Fin (g.n + 1)) (Fin (g.n + 1)) ℂ)))
+  lieValued := fun _ ν => hlie ν
+
+/-- **(G24-4a) Curvature of the conjugated connection**: the exact
+conjugate image of the commutator curvature, `F ↦ u F uᴴ`. The derivative
+terms vanish (the conjugated potential is constant) and the commutator
+half conjugates by associativity and `uᴴu = 1`. -/
+theorem curvature_conjCommutatorConnection (g : GaugeGroup)
+    (X Y : Matrix (Fin (g.n + 1)) (Fin (g.n + 1)) ℂ)
+    (u : Matrix (Fin (g.n + 1)) (Fin (g.n + 1)) ℂ)
+    (hX : X ∈ g.lieAlgebra) (hY : Y ∈ g.lieAlgebra)
+    (hlie : ∀ ν : Axis, u * (if ν = 0 then X else if ν = 1 then Y else 0)
+      * uᴴ ∈ g.lieAlgebra)
+    (hu : uᴴ * u = 1) (μ ν : Axis) (x : Spacetime) :
+    (conjCommutatorConnection g X Y u hlie).curvature μ ν x
+      = u * (commutatorConnection g X Y hX hY).curvature μ ν x * uᴴ := by
+  have e1 : (conjCommutatorConnection g X Y u hlie).curvature μ ν x
+      = (u * (if μ = 0 then X else if μ = 1 then Y else 0) * uᴴ)
+          * (u * (if ν = 0 then X else if ν = 1 then Y else 0) * uᴴ)
+        - (u * (if ν = 0 then X else if ν = 1 then Y else 0) * uᴴ)
+            * (u * (if μ = 0 then X else if μ = 1 then Y else 0) * uᴴ) := by
+    simp only [curvature, conjCommutatorConnection]
+    have hz : ∀ (η : Axis) (E : Matrix (Fin (g.n + 1)) (Fin (g.n + 1)) ℂ),
+        (fderiv ℝ (fun _ : Spacetime => E) x) (PiLp.single 2 η (1:ℝ)) = 0 := by
+      intro η E; simp
+    rw [hz, hz, sub_zero, zero_add]
+  rw [e1, curvature_commutatorConnection, conj_curv_sub u hu]
+
+/-- **(G24-4b) The density is gauge-stable**: conjugating the commutator
+connection leaves every density value unchanged (G24-3 applied to the
+conjugate curvature image of G24-4a). -/
+theorem actionIntegrand_conjCommutatorConnection (g : GaugeGroup)
+    (X Y : Matrix (Fin (g.n + 1)) (Fin (g.n + 1)) ℂ)
+    (u : Matrix (Fin (g.n + 1)) (Fin (g.n + 1)) ℂ)
+    (hX : X ∈ g.lieAlgebra) (hY : Y ∈ g.lieAlgebra)
+    (hlie : ∀ ν : Axis, u * (if ν = 0 then X else if ν = 1 then Y else 0)
+      * uᴴ ∈ g.lieAlgebra)
+    (hu : uᴴ * u = 1) (x : Spacetime) :
+    (conjCommutatorConnection g X Y u hlie).actionIntegrand x
+      = (commutatorConnection g X Y hX hY).actionIntegrand x := by
+  simp only [actionIntegrand]
+  refine Finset.sum_congr rfl fun μ _ => Finset.sum_congr rfl fun ν _ => ?_
+  rw [curvature_conjCommutatorConnection g X Y u hX hY hlie hu μ ν x]
+  exact density_conj_invariant u hu _
+
+/-- **(G24-4c) The action is gauge-stable**: the conjugated commutator
+connection has exactly the same Yang–Mills action — still `⊤` when the
+commutator is nonzero. Gauge rotations of the constant nontrivial
+connection do not shrink the proved nontriviality. -/
+theorem ymAction_conjCommutatorConnection (g : GaugeGroup)
+    (X Y : Matrix (Fin (g.n + 1)) (Fin (g.n + 1)) ℂ)
+    (u : Matrix (Fin (g.n + 1)) (Fin (g.n + 1)) ℂ)
+    (hX : X ∈ g.lieAlgebra) (hY : Y ∈ g.lieAlgebra)
+    (hlie : ∀ ν : Axis, u * (if ν = 0 then X else if ν = 1 then Y else 0)
+      * uᴴ ∈ g.lieAlgebra)
+    (hu : uᴴ * u = 1) :
+    ymAction (conjCommutatorConnection g X Y u hlie)
+      = ymAction (commutatorConnection g X Y hX hY) := by
+  have hfun : (fun x : Spacetime => ENNReal.ofReal
+      ((conjCommutatorConnection g X Y u hlie).actionIntegrand x))
+      = (fun x : Spacetime => ENNReal.ofReal
+        ((commutatorConnection g X Y hX hY).actionIntegrand x)) := by
+    funext x
+    rw [actionIntegrand_conjCommutatorConnection g X Y u hX hY hlie hu x]
+  show ∫⁻ x, ENNReal.ofReal
+      ((conjCommutatorConnection g X Y u hlie).actionIntegrand x)
+    = ∫⁻ x, ENNReal.ofReal
+      ((commutatorConnection g X Y hX hY).actionIntegrand x)
+  rw [hfun]
+
+theorem ymAction_conjCommutatorConnection_eq_top (g : GaugeGroup)
+    (X Y : Matrix (Fin (g.n + 1)) (Fin (g.n + 1)) ℂ)
+    (u : Matrix (Fin (g.n + 1)) (Fin (g.n + 1)) ℂ)
+    (hX : X ∈ g.lieAlgebra) (hY : Y ∈ g.lieAlgebra)
+    (hlie : ∀ ν : Axis, u * (if ν = 0 then X else if ν = 1 then Y else 0)
+      * uᴴ ∈ g.lieAlgebra)
+    (hu : uᴴ * u = 1) (hne : X * Y - Y * X ≠ 0) :
+    ymAction (conjCommutatorConnection g X Y u hlie) = ⊤ := by
+  rw [ymAction_conjCommutatorConnection g X Y u hX hY hlie hu,
+    ymAction_commutatorConnection_eq_top g X Y hX hY hne]
 
 end GaugeField
 

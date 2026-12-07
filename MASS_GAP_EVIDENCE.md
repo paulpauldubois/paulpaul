@@ -955,7 +955,7 @@ degenerate case's value is pinned rather than left as unexamined junk.
 | G5-4 | Zero-state rate value | The zero state's rate was known to degenerate, but its junk value was never pinned | bookkeeping gap | **Proved** — `laplaceRate_zeroState_eq_zero` (`LaplaceRate T 0 = 0`, via `Real.sSup_of_not_bddAbove`); proof required the honest `b < −1` case split |
 | G5-5 | Documentation layer | Register entries accumulated across five passes in four separate registers with no single index; repeated proof patterns (nullity transfer, cover construction) obscured the shared structure | streamlining | **Implemented** — cumulative register index below; `lowTime_null_downward` repairs the fourth-pass withdrawal of `nullSet_downward` at the predicate level; `ConfinementEvidence.lean` gains the time-half-space conversion (`massShell_time_ge`, `charging_time_ge`, `free_label_time_ge`) |
 
-## §IX.6 Cumulative register index (89 entries; thirteen passes plus the G19–G23 series of the nineteenth through twenty-third passes)
+## §IX.6 Cumulative register index (94 entries; thirteen passes plus the G19–G24 series of the nineteenth through twenty-fourth passes)
 
 Maintained cumulative index of every register entry across all passes,
 with one-line status. Full statements: G1–G10 in Part V; G-cond-1…6 and
@@ -1057,6 +1057,11 @@ table held 36 rows — corrected here in the course of extending the index.)
 | G23-3 | Classical nontriviality group-restricted — **proved for every simple group, both extremes at once** (`GaugeField.ymAction_extremes_of_isSimple`: for every `g` with `GaugeGroup.IsSimple g`, the action attains `0` (zero connection) and `⊤` (commutator connection) — C5's quantifier honored at the classical layer) |
 | G23-4 | The complete proof not stacked to the top of the typed hierarchy — **stacked** (`clayDatum_iff_shell_of_rate`: under W0 + rate datum + strict-wedge datum + nontriviality, `ClayMassGapDatum g T m` ⟺ the shell datum — the composition of G13-1 with G20-1 in one statement; the strict leg machinery-dischargeable) |
 | G23-5 | Pass-23 verification — `MassGapEvidence.lean` exit 0, no output; all four new theorems axiom-audited clean `[propext, Classical.choice, Quot.sound]`; eight-module baseline regression exit 0 |
+| G24-1 | The proved density not identified with the Clay trace density — **proved identical** (`GaugeField.traceForm_eq`/`traceForm_coe`: `tr(M Mᴴ) = ∑_{ij} |M_{ij}|²` for every complex matrix; `GaugeField.curvatureTerm_traceForm`: per curvature component, per point — the entrywise quadratic form of Audit XVII *is* the coordinate form of the displayed `tr(F ∧ *F)` integrand) |
+| G24-2 | The Clay coupling factor `1/(4g²)` absent from the proved action — **proved present and inert** (`GaugeField.coupledAction` + `clayNormalization κ = ofReal ((4κ²)⁻¹)` + `clayNormalization_ne_zero`; `coupledAction_zeroConnection`, `coupledAction_commutatorConnection_eq_top`, `coupledAction_extremes_of_isSimple`: both extremes transfer under every nonzero weight; `clayDisplay_extremes`: the assembled Clay display attains both extremes for every simple group and every nonzero coupling) |
+| G24-3 | No gauge-stability theorem for the density — **proved** (`GaugeField.density_conj_invariant`: the density is invariant under `F ↦ u F uᴴ` for every `u` with `uᴴu = 1` — Frobenius-unitary invariance of the Clay trace density, from trace cyclicity and the unitarity relation) |
+| G24-4 | No conjugated connection — **proved** (`GaugeField.conjCommutatorConnection` for every Lie algebra closed under the conjugation; `curvature_conjCommutatorConnection`: curvature transforms exactly as `F ↦ u F uᴴ`; `actionIntegrand_conjCommutatorConnection`: density unchanged; `ymAction_conjCommutatorConnection`, `ymAction_conjCommutatorConnection_eq_top`: action — still `⊤` — unchanged) |
+| G24-5 | Pass-24 verification — `MassGapEvidence.lean` (2,567 lines) exit 0, no output; all eighteen new declarations axiom-audited clean `[propext, Classical.choice, Quot.sound]`; ten-module baseline regression exit 0 |
 
 ## §IX.7 Verification of the fifth pass
 
@@ -2385,3 +2390,112 @@ between the public language and the criteria is machine-checked.
 * This Part appended; §IX.6 extended with G23-1 … G23-5; a dated note
   appended to `CLAY_CRITERIA_AUDIT.md`; changed files re-hashed in
   `SOURCES.sha256`.
+
+## Part XXIII — the twenty-fourth completion pass: the action in the Clay normalization (Audit XIX)
+
+*Date of this pass: the pass-24 session.* The demand: prove everything
+simultaneously; identify what remains unproven and provide a proof for it.
+The resource displayed criterion C1's classical action in exactly the form
+
+> **S[A] = (1/4g²) ∫ tr(F ∧ *F)**,
+
+with F the curvature of a G-connection A. Audits XVII–XVIII had proved a
+Yang–Mills action functional on a typed connection variable — but in an
+*entrywise* normalization (∑ of squared entry moduli), not the displayed
+trace normalization, and without the coupling factor. This pass closes
+that display gap at every level the classical language reaches.
+
+### §XXIII.1 The trace identification (G24-1)
+
+The entrywise density and the Clay trace density are **the same
+functional**, machine-checked twice over:
+
+* `GaugeField.traceForm_eq` — for every complex matrix,
+  `tr(M Mᴴ) = ∑_{ij} |M_{ij}|²` (the diagonal of `M Mᴴ` collects the
+  squared row moduli; per entry, `z · conj z = |z|²`).
+* `GaugeField.traceForm_coe` — the same identity with the real density
+  coerced into ℂ, the form consumed by the invariance proof.
+* `GaugeField.curvatureTerm_traceForm` — applied to the proved curvature:
+  for every connection, every pair of directions μν and every point x,
+  the density term `∑_{ij} ‖F_μν(x)_{ij}‖²` equals the trace
+  `tr(F_μν(x) F_μν(x)ᴴ)`.
+
+So the action functional proved in Audits XVII–XVIII is the coordinate
+form of the displayed Clay integrand, not merely an analogue of it.
+
+### §XXIII.2 The coupling normalization (G24-2)
+
+* `GaugeField.coupledAction A s := s · ymAction A` — the Clay-normalized
+  action; `GaugeField.clayNormalization κ := ofReal ((4κ²)⁻¹)` — the
+  displayed weight `1/(4g²)` for coupling κ, proved nonzero for κ ≠ 0
+  (`clayNormalization_ne_zero`).
+* Extremes transfer under every nonzero weight:
+  `coupledAction_zeroConnection` (= 0),
+  `coupledAction_commutatorConnection_eq_top` (= ⊤),
+  `coupledAction_extremes_of_isSimple` (both, for every simple group).
+* `GaugeField.clayDisplay_extremes` — the assembled display: for every
+  compact simple group and every nonzero coupling, the action
+  `(1/4g²) · S[A]` attains both extremes. The `1/(4g²)` factor changes
+  nothing about the proved two-point structure.
+
+### §XXIII.3 Gauge stability (G24-3, G24-4)
+
+* `GaugeField.density_conj_invariant` — the density is invariant under
+  conjugation `F ↦ u F uᴴ` for every `u` with `uᴴu = 1`: cyclicity of the
+  trace turns `tr((uFuᴴ)(uFuᴴ)ᴴ)` into `tr(F Fᴴ (uᴴu))` = `tr(F Fᴴ)`.
+  This is the Frobenius-unitary invariance of the Clay trace density
+  under a constant gauge rotation.
+* `GaugeField.conjCommutatorConnection` — the constant pair `(X, Y)`
+  conjugated by `u` is a genuine connection whenever the Lie algebra is
+  closed under `Z ↦ u Z uᴴ`; `curvature_conjCommutatorConnection` — its
+  curvature is the *exact* conjugate image `u [X,Y] uᴴ` (the derivative
+  terms vanish because the conjugated potential is constant; the
+  commutator half conjugates by associativity and `uᴴu = 1`);
+  `actionIntegrand_conjCommutatorConnection` — the density is unchanged;
+  `ymAction_conjCommutatorConnection` and
+  `ymAction_conjCommutatorConnection_eq_top` — the action is unchanged,
+  still `⊤`. Gauge rotations of the nontrivial connection do not shrink
+  the proved nontriviality.
+
+### §XXIII.4 What this pass does not prove
+
+The Clay verdict is **unchanged**, and the pass-21 rejection stands:
+
+* C1's **quantization datum** — the existence of a nonperturbative
+  Wightman-axiomatic quantum Yang–Mills theory — is untouched. What this
+  pass adds is the classical action in the exact displayed normalization;
+  the quantization step from `S[A]` to a quantum theory remains the named
+  content of C1 beyond its classical half.
+* The trace identification is at the level of the classical density's
+  positive coordinate quadratic form: the Hodge-star/wedge structure of
+  the displayed `tr(F ∧ *F)` is represented by its coordinate form
+  `∑_{μνij} |F_μν,ij|² = ∑_{μν} tr(F_μν F_μνᴴ)`, which is what the proved
+  functional integrates.
+* The three remainders — the rate datum (= the gap, G9-3), the shell
+  datum (`shell_not_captured`), and the quantization datum — are exactly
+  where they were: each located by a proved theorem, none closed.
+
+### §XXIII.5 Verification of the twenty-fourth pass
+
+* `MassGapEvidence.lean` (2,567 lines): `lake env lean` exit 0, no output
+  (no errors, no warnings, no `sorry`, no `axiom`).
+* Axiom audit: all eighteen new declarations (`GaugeField.traceForm_eq`,
+  `traceForm_coe`, `curvatureTerm_traceForm`, `coupledAction`,
+  `clayNormalization`, `clayNormalization_ne_zero`,
+  `coupledAction_zeroConnection`,
+  `coupledAction_commutatorConnection_eq_top`,
+  `coupledAction_extremes_of_isSimple`, `clayDisplay_extremes`,
+  `density_conj_invariant`, `conj_mul_conj`, `conj_curv_sub`,
+  `conjCommutatorConnection`, `curvature_conjCommutatorConnection`,
+  `actionIntegrand_conjCommutatorConnection`,
+  `ymAction_conjCommutatorConnection`,
+  `ymAction_conjCommutatorConnection_eq_top`) depend on
+  `[propext, Classical.choice, Quot.sound]` only.
+* Baseline regression: `ChallengeSpec.lean`, `PublicTheory.lean`,
+  `MassGap.lean`, `Confinement.lean`, `ConfinementEvidence.lean`,
+  `GridRefinement.lean`, `IntertwiningTrichotomy.lean`, `BoostCover.lean`,
+  `ConfinementDiscretization.lean`, `Unification.lean` — all exit 0,
+  no output.
+* This Part appended; §IX.6 extended with G24-1 … G24-5 (94 entries); a
+  dated note appended to `CLAY_CRITERIA_AUDIT.md`; changed files re-hashed
+  in `SOURCES.sha256`.

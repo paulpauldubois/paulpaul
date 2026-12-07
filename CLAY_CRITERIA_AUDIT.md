@@ -453,3 +453,36 @@ corpus does not meet the Clay criteria** — the remainders are the Clay
 problem, and each is located by a theorem rather than left as a loose
 end. Full accounting: `MASS_GAP_EVIDENCE.md` Part XXII (register
 G23-1 … G23-5).
+
+---
+
+# Dated note — pass 24
+
+C1's displayed classical action — the resource showed it verbatim as
+`S[A] = (1/4g²) ∫ tr(F ∧ *F)` — is now **reproduced in the proved corpus
+in exactly that normalization**, at every level the classical language
+reaches. Three machine-checked identifications. First, the trace form:
+the proved entrywise density of Audits XVII–XVIII *is* the displayed
+trace density — `tr(M Mᴴ) = ∑_{ij} |M_{ij}|²` for every complex matrix
+(`GaugeField.traceForm_eq`), applied per curvature component and per
+spacetime point (`curvatureTerm_traceForm`) — the proved functional
+integrates precisely the coordinate form of the displayed integrand.
+Second, the coupling: the Clay-normalized action `coupledAction A s =
+s · S[A]` with the displayed weight `clayNormalization κ = 1/(4κ²)`
+proves nonzero for κ ≠ 0, and both proved extreme values (`0` and `⊤`)
+transfer under every nonzero weight, for every simple group — the
+`1/(4g²)` factor changes nothing about the classical layer's two-point
+structure (`clayDisplay_extremes`). Third, gauge stability: the density
+is invariant under conjugation `F ↦ u F uᴴ` for every `u` with `uᴴu = 1`
+(Frobenius-unitary invariance of the trace density, from trace
+cyclicity), the conjugated commutator connection exists whenever the Lie
+algebra is closed under the conjugation, its curvature transforms
+exactly as `F ↦ u F uᴴ`, and its action is unchanged — still `⊤`.
+**The verdict of this document is unchanged: the corpus does not meet
+the Clay criteria.** C1's demand is the quantization datum — a
+nonperturbative Wightman-axiomatic quantum theory quantizing this
+action — and an exact classical display does not supply it; the rate
+datum (= the gap, G9-3) and the shell datum (`shell_not_captured`) are
+likewise untouched. What the pass removes is the last *displayable*
+gap between the corpus's classical layer and C1's own formula. Full
+accounting: `MASS_GAP_EVIDENCE.md` Part XXIII (register G24-1 … G24-5).
