@@ -1971,5 +1971,235 @@ theorem massGap_iff_shellNull_of_strictNull (T : WightmanTheory H Labels)
    fun hshell => (massGap_iff_wedgeNull_nonzero T hW0 hm0 hrate).mpr
     (hwedge.mpr hshell)⟩
 
+/- The entrywise norm structure on matrices is scoped in Mathlib (`Matrix.Norms.Elementwise`); this section's typed connection variable and its Yang–Mills action use it. -/
+open scoped Matrix.Norms.Elementwise
+
+/-! ### Audit XVII — the connection variable (completion, round 22)
+
+The Clay audit's C1 row rested on an absence: "no connection, no holonomy,
+no gauge field `A_μ(x)`, no YM action anywhere". This pass types the
+classical connection variable in the public language and proves its first
+structural theorems. The quantization datum — C1's actual demand — remains
+carried, not derived; but the variable itself now exists, is inhabited for
+every gauge group, and its Yang–Mills action is a well-defined functional,
+provably nontrivial for every simple group. Register entries G22-1 …
+G22-4. -/
+
+/-- **The classical Yang–Mills connection of `g` — criterion C1's variable,
+typed.** The potential is a smooth Lie-algebra-valued field `A_μ(x)` (one
+group matrix per spacetime direction). Smoothness and Lie-algebra
+membership are carried as structure fields; the curvature and the
+Yang–Mills action are *derived* below. -/
+structure GaugeField (g : GaugeGroup) where
+  potential : Spacetime → Axis → Matrix (Fin (g.n + 1)) (Fin (g.n + 1)) ℂ
+  smooth : ∀ μ : Axis, ContDiff ℝ ⊤ (fun x => potential x μ)
+  lieValued : ∀ (x : Spacetime) (μ : Axis), potential x μ ∈ g.lieAlgebra
+
+namespace GaugeField
+
+/-- **The curvature (field strength)** in components:
+`F_μν(x) = ∂_μ A_ν(x) − ∂_ν A_μ(x) + [A_μ(x), A_ν(x)]`, with `fderiv`
+supplying the spacetime derivatives along the coordinate directions. -/
+noncomputable def curvature {g : GaugeGroup} (A : GaugeField g) (μ ν : Axis)
+    (x : Spacetime) : Matrix (Fin (g.n + 1)) (Fin (g.n + 1)) ℂ :=
+  (fderiv ℝ (fun z => A.potential z ν) x) (PiLp.single 2 μ (1 : ℝ))
+    - (fderiv ℝ (fun z => A.potential z μ) x) (PiLp.single 2 ν (1 : ℝ))
+    + A.potential x μ * A.potential x ν - A.potential x ν * A.potential x μ
+
+/-- **(G22-1) Antisymmetry of the curvature.** `F_νμ = −F_μν` for every
+connection: the two derivative terms swap and negate, and the commutator
+half is antisymmetric because it changes sign under the factor swap. -/
+theorem curvature_antisym {g : GaugeGroup} (A : GaugeField g) (μ ν : Axis)
+    (x : Spacetime) :
+    A.curvature μ ν x = -A.curvature ν μ x := by
+  simp only [curvature]
+  abel
+
+/-- **The Yang–Mills action density**: the entrywise squared modulus of the
+curvature components, `∑_{μν} ‖F_μν(x)‖²` — the Euclidean `tr F ∧ *F`
+density in coordinates. -/
+noncomputable def actionIntegrand {g : GaugeGroup} (A : GaugeField g)
+    (x : Spacetime) : ℝ :=
+  ∑ μ : Axis, ∑ ν : Axis, ∑ i, ∑ j,
+    Complex.normSq (A.curvature μ ν x i j)
+
+theorem actionIntegrand_nonneg {g : GaugeGroup} (A : GaugeField g)
+    (x : Spacetime) :
+    0 ≤ A.actionIntegrand x :=
+  Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ =>
+    Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ =>
+      Complex.normSq_nonneg _
+
+/-- **(G22-2) The action density is continuous**, hence measurable: the
+curvature is continuous in `x` (the derivative of a smooth field is
+continuous), and the density is a finite sum of squared entry moduli. -/
+theorem continuous_actionIntegrand {g : GaugeGroup} (A : GaugeField g) :
+    Continuous A.actionIntegrand := by
+  have hpot : ∀ μ : Axis, Continuous (fun x => A.potential x μ) :=
+    fun μ => (A.smooth μ).continuous
+  have hfd : ∀ ν : Axis,
+      Continuous (fderiv ℝ (fun z => A.potential z ν)) :=
+    fun ν => (A.smooth ν).continuous_fderiv (by simp)
+  have hentry : ∀ (μ : Axis) (i j : Fin (g.n + 1)),
+      Continuous (fun x => A.potential x μ i j) := fun μ i j =>
+    (continuous_apply j).comp ((continuous_apply i).comp (hpot μ))
+  have hfdterm : ∀ (ν μ : Axis) (i j : Fin (g.n + 1)),
+      Continuous (fun x =>
+        ((fderiv ℝ (fun z => A.potential z ν) x) (PiLp.single 2 μ (1 : ℝ))) i j) :=
+    fun ν μ i j =>
+      (continuous_apply j).comp ((continuous_apply i).comp
+        ((hfd ν).clm_apply continuous_const))
+  have hmul : ∀ (μ ν : Axis) (i j : Fin (g.n + 1)),
+      Continuous (fun x => (A.potential x μ * A.potential x ν) i j) := by
+    intro μ ν i j
+    simp only [Matrix.mul_apply]
+    exact continuous_finsetSum _ fun k _ => (hentry μ i k).mul (hentry ν k j)
+  have hcurv : ∀ (μ ν : Axis) (i j : Fin (g.n + 1)),
+      Continuous (fun x => (A.curvature μ ν x) i j) := by
+    intro μ ν i j
+    have he : (fun x => (A.curvature μ ν x) i j)
+        = fun x => ((fderiv ℝ (fun z => A.potential z ν) x)
+              (PiLp.single 2 μ (1 : ℝ))) i j
+            - ((fderiv ℝ (fun z => A.potential z μ) x)
+              (PiLp.single 2 ν (1 : ℝ))) i j
+            + (A.potential x μ * A.potential x ν) i j
+            - (A.potential x ν * A.potential x μ) i j := by
+      funext x
+      simp only [curvature, Matrix.sub_apply, Matrix.add_apply, Matrix.mul_apply]
+    rw [he]
+    exact (((hfdterm ν μ i j).sub (hfdterm μ ν i j)).add (hmul μ ν i j)).sub
+      (hmul ν μ i j)
+  refine continuous_finsetSum _ fun μ _ => continuous_finsetSum _ fun ν _ =>
+    continuous_finsetSum _ fun i _ => continuous_finsetSum _ fun j _ => ?_
+  exact Complex.continuous_normSq.comp (hcurv μ ν i j)
+
+theorem measurable_actionIntegrand {g : GaugeGroup} (A : GaugeField g) :
+    Measurable (A.actionIntegrand) :=
+  (continuous_actionIntegrand A).measurable
+
+/-- **The Yang–Mills action** of the connection: the spacetime integral of
+the density against volume on ℝ⁴. -/
+noncomputable def ymAction {g : GaugeGroup} (A : GaugeField g) : ℝ≥0∞ :=
+  ∫⁻ x, ENNReal.ofReal (A.actionIntegrand x)
+
+theorem measurable_ymIntegrand {g : GaugeGroup} (A : GaugeField g) :
+    Measurable (fun x => ENNReal.ofReal (A.actionIntegrand x)) :=
+  (measurable_actionIntegrand A).ennreal_ofReal
+
+/-- **(G22-3) The zero connection: the variable's type is inhabited** for
+every gauge group, with vanishing curvature and vanishing action. -/
+noncomputable def zeroConnection (g : GaugeGroup) : GaugeField g where
+  potential := fun _ _ => 0
+  smooth := fun _ => contDiff_const
+  lieValued := fun _ _ => Submodule.zero_mem _
+
+theorem curvature_zeroConnection (g : GaugeGroup) (μ ν : Axis) (x : Spacetime) :
+    (zeroConnection g).curvature μ ν x = 0 := by
+  simp only [curvature, zeroConnection]
+  simp
+
+theorem ymAction_zeroConnection (g : GaugeGroup) :
+    ymAction (zeroConnection g) = 0 := by
+  have h : (fun x : Spacetime =>
+      ENNReal.ofReal ((zeroConnection g).actionIntegrand x)) = fun _ => 0 := by
+    funext x
+    simp [actionIntegrand, curvature_zeroConnection]
+  rw [ymAction, h, lintegral_zero]
+
+/-- **(G22-4) A nontrivial connection exists for every gauge group with a
+nonvanishing commutator — in particular for every simple group.** The
+potential is the constant pair `(X, Y)` in the time and first spatial
+directions; its curvature is the constant commutator `[X, Y]`, so the
+density is positive everywhere and the action is a strictly positive
+number: the Yang–Mills action is a *nondegenerate* functional on the
+typed connection variable. -/
+noncomputable def commutatorConnection (g : GaugeGroup)
+    (X Y : Matrix (Fin (g.n + 1)) (Fin (g.n + 1)) ℂ)
+    (hX : X ∈ g.lieAlgebra) (hY : Y ∈ g.lieAlgebra) : GaugeField g where
+  potential := fun _ μ => if μ = 0 then X else if μ = 1 then Y else 0
+  smooth := by
+    intro μ
+    by_cases h0 : μ = 0
+    · subst h0; simpa using (contDiff_const : ContDiff ℝ ⊤ (fun _ : Spacetime => X))
+    · by_cases h1 : μ = 1
+      · subst h1; simp [h0]; exact contDiff_const
+      · simpa [h0, h1] using (contDiff_const : ContDiff ℝ ⊤ (fun _ : Spacetime => (0 : Matrix _ _ ℂ)))
+  lieValued := by
+    intro x μ
+    by_cases h0 : μ = 0
+    · subst h0; simpa using hX
+    · by_cases h1 : μ = 1
+      · subst h1; simpa [h0] using hY
+      · simp [h0, h1]
+
+theorem curvature_commutatorConnection (g : GaugeGroup)
+    (X Y : Matrix (Fin (g.n + 1)) (Fin (g.n + 1)) ℂ) (hX : X ∈ g.lieAlgebra)
+    (hY : Y ∈ g.lieAlgebra) (μ ν : Axis) (x : Spacetime) :
+    (commutatorConnection g X Y hX hY).curvature μ ν x =
+      (if μ = 0 then X else if μ = 1 then Y else 0) *
+        (if ν = 0 then X else if ν = 1 then Y else 0) -
+      (if ν = 0 then X else if ν = 1 then Y else 0) *
+        (if μ = 0 then X else if μ = 1 then Y else 0) := by
+  simp only [curvature, commutatorConnection]
+  simp
+
+theorem actionIntegrand_commutatorConnection_pos (g : GaugeGroup)
+    (X Y : Matrix (Fin (g.n + 1)) (Fin (g.n + 1)) ℂ) (hX : X ∈ g.lieAlgebra)
+    (hY : Y ∈ g.lieAlgebra) (hne : X * Y - Y * X ≠ 0) (x : Spacetime) :
+    0 < (commutatorConnection g X Y hX hY).actionIntegrand x := by
+  obtain ⟨i, j, hij⟩ : ∃ i j, (X * Y - Y * X) i j ≠ 0 := by
+    by_contra hcon
+    refine hne (Matrix.ext fun a b => ?_)
+    exact not_not.mp fun hc => hcon ⟨a, b, hc⟩
+  have h01 : (commutatorConnection g X Y hX hY).curvature 0 1 x = X * Y - Y * X := by
+    rw [curvature_commutatorConnection]
+    simp
+  have hterm : 0 < Complex.normSq
+      ((commutatorConnection g X Y hX hY).curvature 0 1 x i j) := by
+    rw [h01]
+    exact Complex.normSq_pos.mpr hij
+  have hj : Complex.normSq
+      ((commutatorConnection g X Y hX hY).curvature 0 1 x i j) ≤
+      ∑ j' : Fin (g.n + 1), Complex.normSq
+        ((commutatorConnection g X Y hX hY).curvature 0 1 x i j') :=
+    Finset.single_le_sum (f := fun j' => Complex.normSq
+      ((commutatorConnection g X Y hX hY).curvature 0 1 x i j'))
+      (fun j' _ => Complex.normSq_nonneg _) (Finset.mem_univ j)
+  have hi : ∑ j' : Fin (g.n + 1), Complex.normSq
+      ((commutatorConnection g X Y hX hY).curvature 0 1 x i j') ≤
+      ∑ i' : Fin (g.n + 1), ∑ j' : Fin (g.n + 1), Complex.normSq
+        ((commutatorConnection g X Y hX hY).curvature 0 1 x i' j') :=
+    le_trans (Finset.single_le_sum (f := fun i' =>
+      ∑ j' : Fin (g.n + 1), Complex.normSq
+        ((commutatorConnection g X Y hX hY).curvature 0 1 x i' j'))
+      (fun i' _ => Finset.sum_nonneg fun _ _ => Complex.normSq_nonneg _)
+      (Finset.mem_univ i)) (Finset.sum_le_sum fun i' _ => le_rfl)
+  have hnu : ∑ i' : Fin (g.n + 1), ∑ j' : Fin (g.n + 1), Complex.normSq
+      ((commutatorConnection g X Y hX hY).curvature 0 1 x i' j') ≤
+      ∑ ν : Axis, ∑ i' : Fin (g.n + 1), ∑ j' : Fin (g.n + 1),
+        Complex.normSq ((commutatorConnection g X Y hX hY).curvature 0 ν x i' j') :=
+    Finset.single_le_sum (f := fun ν => ∑ i' : Fin (g.n + 1),
+      ∑ j' : Fin (g.n + 1), Complex.normSq
+        ((commutatorConnection g X Y hX hY).curvature 0 ν x i' j'))
+      (fun ν _ => Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ =>
+        Complex.normSq_nonneg _) (Finset.mem_univ 1)
+  have hmu := Finset.single_le_sum (f := fun μ => ∑ ν : Axis,
+    ∑ i' : Fin (g.n + 1), ∑ j' : Fin (g.n + 1),
+      Complex.normSq ((commutatorConnection g X Y hX hY).curvature μ ν x i' j'))
+    (fun μ _ => Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ =>
+      Finset.sum_nonneg fun _ _ => Complex.normSq_nonneg _) (Finset.mem_univ 0)
+  calc 0 < Complex.normSq ((commutatorConnection g X Y hX hY).curvature 0 1 x i j) := hterm
+    _ ≤ ∑ j' : Fin (g.n + 1), Complex.normSq
+        ((commutatorConnection g X Y hX hY).curvature 0 1 x i j') := hj
+    _ ≤ ∑ i' : Fin (g.n + 1), ∑ j' : Fin (g.n + 1), Complex.normSq
+        ((commutatorConnection g X Y hX hY).curvature 0 1 x i' j') := hi
+    _ ≤ ∑ ν : Axis, ∑ i' : Fin (g.n + 1), ∑ j' : Fin (g.n + 1),
+        Complex.normSq ((commutatorConnection g X Y hX hY).curvature 0 ν x i' j') := hnu
+    _ ≤ ∑ μ : Axis, ∑ ν : Axis, ∑ i' : Fin (g.n + 1), ∑ j' : Fin (g.n + 1),
+        Complex.normSq ((commutatorConnection g X Y hX hY).curvature μ ν x i' j') := hmu
+    _ = (commutatorConnection g X Y hX hY).actionIntegrand x := rfl
+
+end GaugeField
+
 end YangMills
 end

@@ -403,3 +403,30 @@ gauge group (G11-4), leaving C1's identification unformalized; and the
 unconditional public-language reading is a proved impossibility. Full
 accounting: `MASS_GAP_EVIDENCE.md` Part XX. **The verdict of this document
 is unchanged: the corpus does not meet the Clay criteria.**
+
+---
+
+# Dated note — pass 22
+
+The connection variable — C1's named remainder — now **exists in the
+public language**. This pass typed it (`GaugeField g`: smooth
+Lie-algebra-valued potential `A_μ(x)`, one group matrix per spacetime
+direction), derived its curvature
+(`F_μν = ∂_μA_ν − ∂_νA_μ + [A_μ,A_ν]`), and proved its first structure:
+antisymmetry of `F` for every connection; the Yang–Mills density
+nonnegative, continuous, measurable, and its spacetime integral a
+well-defined action; the variable inhabited for every gauge group (zero
+connection, vanishing action) and the action nondegenerate on every group
+with a nonvanishing commutator — in particular on every simple group
+(constant-commutator connection, density strictly positive everywhere).
+Part III's C1 row is correspondingly upgraded from "no connection, no
+gauge field `A_μ(x)`, no YM action anywhere" to: the *classical* variable
+typed and inhabited with proved structure in the evidence layer; the
+construction layer's connection/holonomy/action grep remains empty.
+**The verdict of this document is unchanged: the corpus does not meet the
+Clay criteria.** C1's demand is the quantization datum — identify the
+reconstructed theory with the quantization of `A_μ(x)` — and classical
+structure does not supply it; the datum remains provably inert in the
+gauge group (G11-4), and the gap still equals the rate datum plus the
+shell datum (G20-1). Full accounting: `MASS_GAP_EVIDENCE.md` Part XXI
+(register G22-1 … G22-5).

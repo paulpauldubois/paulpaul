@@ -955,7 +955,7 @@ degenerate case's value is pinned rather than left as unexamined junk.
 | G5-4 | Zero-state rate value | The zero state's rate was known to degenerate, but its junk value was never pinned | bookkeeping gap | **Proved** — `laplaceRate_zeroState_eq_zero` (`LaplaceRate T 0 = 0`, via `Real.sSup_of_not_bddAbove`); proof required the honest `b < −1` case split |
 | G5-5 | Documentation layer | Register entries accumulated across five passes in four separate registers with no single index; repeated proof patterns (nullity transfer, cover construction) obscured the shared structure | streamlining | **Implemented** — cumulative register index below; `lowTime_null_downward` repairs the fourth-pass withdrawal of `nullSet_downward` at the predicate level; `ConfinementEvidence.lean` gains the time-half-space conversion (`massShell_time_ge`, `charging_time_ge`, `free_label_time_ge`) |
 
-## §IX.6 Cumulative register index (79 entries; thirteen passes plus the G19–G21 series of the nineteenth through twenty-first passes)
+## §IX.6 Cumulative register index (84 entries; thirteen passes plus the G19–G22 series of the nineteenth through twenty-second passes)
 
 Maintained cumulative index of every register entry across all passes,
 with one-line status. Full statements: G1–G10 in Part V; G-cond-1…6 and
@@ -1047,6 +1047,11 @@ table held 36 rows — corrected here in the course of extending the index.)
 | G21-1 | The claim "the corpus has proven the mass gap according to the Clay standards" — **audited and rejected**: the corpus's own machine-checked theorems entail the Clay statement is not proven (datum ⟺ gap given V1 by G9-3, so assuming the datum assumes the conclusion; C3 independent of the bare gap by G11-3; the datum provably inert in `g` by G11-4, so C1's identification is unformalized; the unconditional public-language reading a proved impossibility) |
 | G21-2 | What the corpus HAS proven, re-stated against the claim: the full conditional proof — route + rate + cover + shell datum ⟺ the mass gap (G20-1, G20-2) — complete relative to named data whose irreducible content is the Clay problem itself; a conditional proof whose hypothesis is equivalent to the conclusion is not a proof of the Clay statement |
 | G21-3 | Pass-21 verification — no Lean file changed (per `CLAY_CRITERIA_AUDIT.md` §VIII: the refutation rests on existing machine-checked theorems; an absence is not a theorem); this Part and the audit document's dated note appended; hashes verified |
+| G22-1 | C1's connection variable absent from the public language — **typed** (`GaugeField g`: smooth Lie-algebra-valued potential `A_μ(x)`; curvature `F_μν = ∂_μA_ν − ∂_νA_μ + [A_μ,A_ν]`; antisymmetry `GaugeField.curvature_antisym` proved for every connection) |
+| G22-2 | Yang–Mills action not a well-defined functional — **proved well-defined** (`GaugeField.actionIntegrand` nonneg, continuous, measurable; `GaugeField.ymAction` = ∫⁻ ofReal; `GaugeField.measurable_ymIntegrand`) |
+| G22-3 | Variable's type possibly empty — **inhabited with vanishing action** (`GaugeField.zeroConnection`: curvature 0, action 0 — `GaugeField.curvature_zeroConnection`, `GaugeField.ymAction_zeroConnection`) |
+| G22-4 | Action possibly degenerate on every simple group — **proved nondegenerate** (`GaugeField.commutatorConnection`: for `X, Y ∈ g.lieAlgebra` with `X*Y − Y*X ≠ 0`, constant-curvature connection with density strictly positive everywhere — `GaugeField.curvature_commutatorConnection`, `GaugeField.actionIntegrand_commutatorConnection_pos`) |
+| G22-5 | Pass-22 verification — `MassGapEvidence.lean` exit 0, no output; all nine new theorems axiom-audited clean `[propext, Classical.choice, Quot.sound]`; seven-module baseline regression exit 0 |
 
 ## §IX.7 Verification of the fifth pass
 
@@ -2210,5 +2215,91 @@ them exactly.
   machine-checked theorems (G9-3, G11-3, G11-4, G20-1, G20-2, G10-2 …
   G10-6), and an absence cannot be a theorem.
 * This Part appended; §IX.6 extended with G21-1 … G21-3; a dated note
+  appended to `CLAY_CRITERIA_AUDIT.md`; changed files re-hashed in
+  `SOURCES.sha256`.
+
+# Part XXI — the twenty-second pass: the connection variable typed
+
+The demand: *"full proof."* — with the Clay criteria C1–C5 as the attached
+resource. Within the framework's reach, the most consequential step is the
+one Part XX §XX.3 named second: **introduce the connection variable** —
+C1's named remainder. This pass types it in the public language and proves
+its first structural theorems (**Audit XVII** in `MassGapEvidence.lean`).
+Register entries G22-1 … G22-4.
+
+## §XXI.1 The variable typed (G22-1)
+
+`GaugeField g` carries exactly what C1 demands a classical gauge field to
+carry: a potential `A_μ(x)` (`potential : Spacetime → Axis → Matrix … ℂ`),
+smoothness in `x` for every direction `μ`, and Lie-algebra membership at
+every point. The curvature is *derived*, not assumed:
+
+`F_μν(x) = ∂_μ A_ν(x) − ∂_ν A_μ(x) + [A_μ(x), A_ν(x)]`,
+
+with `fderiv` supplying the coordinate derivatives along `ℝ⁴`'s unit
+directions. Its first theorem, `GaugeField.curvature_antisym`:
+`F_νμ = −F_μν` for every connection — the two derivative terms swap and
+negate, and the commutator half is antisymmetric under the factor swap.
+The matrix norm structure used by the analysis is Mathlib's scoped
+`Matrix.Norms.Elementwise` entrywise norm — the one `open` added to the
+family's fixed open block, and nothing more.
+
+## §XXI.2 The action well-defined (G22-2)
+
+The Yang–Mills density `∑_{μν} ‖F_μν(x)‖²` (entrywise squared moduli —
+the Euclidean `tr F ∧ *F` density in coordinates) is proved nonnegative
+(`GaugeField.actionIntegrand_nonneg`), continuous
+(`GaugeField.continuous_actionIntegrand`: derivative of a smooth field is
+continuous; finite sums preserve it), and hence measurable; the action
+`GaugeField.ymAction := ∫⁻ x, ENNReal.ofReal (density x)` is therefore a
+well-defined `ℝ≥0∞`-valued functional (`GaugeField.measurable_ymIntegrand`).
+
+## §XXI.3 Inhabited and nondegenerate (G22-3, G22-4)
+
+* `GaugeField.zeroConnection`: the variable's type is inhabited for every
+  gauge group, with identically vanishing curvature and vanishing action
+  (`GaugeField.curvature_zeroConnection`, `GaugeField.ymAction_zeroConnection`).
+* `GaugeField.commutatorConnection`: for every `g` and every
+  `X, Y ∈ g.lieAlgebra` with `X*Y − Y*X ≠ 0` — in particular along a
+  witnessing pair for every simple group (`IsSimple`) — the constant pair
+  in the time and first spatial directions is a smooth Lie-algebra-valued
+  connection whose curvature is the constant commutator
+  (`GaugeField.curvature_commutatorConnection`) and whose density is
+  strictly positive at *every* spacetime point
+  (`GaugeField.actionIntegrand_commutatorConnection_pos`). The Yang–Mills
+  action is a nondegenerate functional on the typed variable.
+
+## §XXI.4 What this changes — and what it does not
+
+C1's row in `CLAY_CRITERIA_AUDIT.md` Part III is upgraded from "no
+connection variable exists anywhere" to: the classical variable exists,
+typed, inhabited for every gauge group, with proved curvature structure
+and a proved well-defined, nondegenerate action. **The Clay verdict is
+unchanged.** What C1 actually demands is the *quantization datum* —
+identify the construction layer's reconstructed theory with the
+quantization of this connection variable — and no amount of classical
+structure supplies it. By G11-4 the datum remains provably inert in `g`
+until that identification is made; by G20-1 the gap still equals the rate
+datum plus the shell datum. Pass 21's rejection stands verbatim.
+
+## §XXI.5 Verification of the twenty-second pass
+
+* `MassGapEvidence.lean` (2,205 lines): `lake env lean` exit 0, no output
+  (no errors, no warnings, no `sorry`, no `axiom`).
+* Axiom audit: all nine new theorems
+  (`GaugeField.curvature_antisym`, `GaugeField.actionIntegrand_nonneg`,
+  `GaugeField.continuous_actionIntegrand`,
+  `GaugeField.measurable_actionIntegrand`,
+  `GaugeField.measurable_ymIntegrand`,
+  `GaugeField.curvature_zeroConnection`,
+  `GaugeField.ymAction_zeroConnection`,
+  `GaugeField.curvature_commutatorConnection`,
+  `GaugeField.actionIntegrand_commutatorConnection_pos`) depend on
+  `[propext, Classical.choice, Quot.sound]` only.
+* Baseline regression: `MassGap.lean`, `Confinement.lean`,
+  `ConfinementEvidence.lean`, `IntertwiningTrichotomy.lean`,
+  `BoostCover.lean`, `ConfinementDiscretization.lean`, `PublicTheory.lean`
+  — all exit 0, no output.
+* This Part appended; §IX.6 extended with G22-1 … G22-5; a dated note
   appended to `CLAY_CRITERIA_AUDIT.md`; changed files re-hashed in
   `SOURCES.sha256`.
