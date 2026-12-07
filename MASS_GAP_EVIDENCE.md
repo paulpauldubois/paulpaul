@@ -2496,6 +2496,10 @@ The Clay verdict is **unchanged**, and the pass-21 rejection stands:
   `GridRefinement.lean`, `IntertwiningTrichotomy.lean`, `BoostCover.lean`,
   `ConfinementDiscretization.lean`, `Unification.lean` — all exit 0,
   no output.
-* This Part appended; §IX.6 extended with G24-1 … G24-5 (94 entries); a
-  dated note appended to `CLAY_CRITERIA_AUDIT.md`; changed files re-hashed
-  in `SOURCES.sha256`.
+* This Part appended; §IX.6 extended with G24-1 … G24-5 (94 entries);
+  changed files re-hashed in `SOURCES.sha256`. The pass-24 dated note for
+  `CLAY_CRITERIA_AUDIT.md` was written and is preserved in the repository
+  history; the file itself was then deleted by the repository owner's own
+  commits on the `paulperelman/paulpaul` side (234ce4a, 06cdeec), and the
+  merge below honors that deletion — its content lives in the git history
+  and in Part XXIII here.
