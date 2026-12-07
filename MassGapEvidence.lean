@@ -1634,7 +1634,11 @@ are composed through the Audits XI–XII machinery, and — adversarially —
 the independence of nontriviality (Clay C3) from the bare gap is *proved*:
 a spectrally trivial theory satisfies the bare mass gap vacuously at every
 positive scale and fails the nontriviality datum, so the bare gap cannot
-deliver the Clay statement. Register entries G11-1 … G11-5. -/
+deliver the Clay statement. Register entries G11-1 … G11-4. (A fifth
+entry, G11-5 — `clayStatement_iff_datum` — was recorded at the sixth pass
+and removed at the nineteenth: its statement is `ClayStatement`'s
+definition verbatim and its proof `Iff.rfl`, so it carried no mathematical
+content; see register G19-2.) -/
 
 section Clay
 
@@ -1742,17 +1746,6 @@ theorem clayMassGapDatum_group_blind (g g' : GaugeGroup)
     ClayMassGapDatum g T m ↔ ClayMassGapDatum g' T m :=
   ⟨fun hd => ⟨hd.hW0, hd.nontrivial, hd.gapDatum⟩,
    fun hd => ⟨hd.hW0, hd.nontrivial, hd.gapDatum⟩⟩
-
-/-- **(G11-5) The Clay statement reduced to one datum per scale.** The
-statement holds exactly when, for some scale, the named datum holds — the
-corpus's final form: everything between the datum and the gap is proved;
-what remains is the datum (the rate datum, whose irreducible content is
-the Clay problem itself by the convergence theorem G9-3, plus the
-unformalized identification of criterion C1). -/
-theorem clayStatement_iff_datum (g : GaugeGroup) :
-    ClayStatement (H := H) (Labels := Labels) g ↔
-      ∃ (m : ℝ) (T : WightmanTheory H Labels), ClayMassGapDatum g T m :=
-  Iff.rfl
 
 /-! ### Audit XIV — the Clay layer audited in its turn (completion, round 7)
 

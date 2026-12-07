@@ -955,7 +955,7 @@ degenerate case's value is pinned rather than left as unexamined junk.
 | G5-4 | Zero-state rate value | The zero state's rate was known to degenerate, but its junk value was never pinned | bookkeeping gap | **Proved** — `laplaceRate_zeroState_eq_zero` (`LaplaceRate T 0 = 0`, via `Real.sSup_of_not_bddAbove`); proof required the honest `b < −1` case split |
 | G5-5 | Documentation layer | Register entries accumulated across five passes in four separate registers with no single index; repeated proof patterns (nullity transfer, cover construction) obscured the shared structure | streamlining | **Implemented** — cumulative register index below; `lowTime_null_downward` repairs the fourth-pass withdrawal of `nullSet_downward` at the predicate level; `ConfinementEvidence.lean` gains the time-half-space conversion (`massShell_time_ge`, `charging_time_ge`, `free_label_time_ge`) |
 
-## §IX.6 Cumulative register index (70 entries, thirteen passes)
+## §IX.6 Cumulative register index (73 entries; thirteen passes plus the G19 series of the nineteenth pass)
 
 Maintained cumulative index of every register entry across all passes,
 with one-line status. Full statements: G1–G10 in Part V; G-cond-1…6 and
@@ -1030,7 +1030,7 @@ table held 36 rows — corrected here in the course of extending the index.)
 | G11-2 | Corpus-to-Clay distance not composed — **composed** (`clayMassGap_of_datum`, `complete_clay_of_datum`, closure `clayMassGapDatum_of_gap`) |
 | G11-3 | Nontriviality (Clay C3) assumed skippable — **proved independent** (`bareGap_of_spectralTriviality`: spectrally trivial theory passes the bare gap, fails C3) |
 | G11-4 | Clay datum's group-specificity assumed — **proved blind** (`clayMassGapDatum_group_blind`: C1's identification is the unformalized remainder) |
-| G11-5 | Clay statement not reduced to one datum — **reduced** (`clayStatement_iff_datum`) |
+| G11-5 | Clay statement not reduced to one datum — **withdrawn (G19-2)**: the recorded "theorem" `clayStatement_iff_datum` was `ClayStatement`'s definition verbatim (proof `Iff.rfl`); removed at pass 19 |
 | G12-1 | Total spectral mass not tied to the state — **proved** (`diagonal_univ_zero_iff`: the junk class of Audit XII is exactly `{0}`) |
 | G12-2 | Clay nontriviality datum only spectral — **reduced to non-degeneracy** (`clayNontriviality_iff_nonvacuum`: C3's statable core ⟺ vacuum does not span) |
 | G12-3 | Clay datum a bare existential shell — **witness exhibited** (`clayDatum_contentWitness`) |
@@ -1038,6 +1038,9 @@ table held 36 rows — corrected here in the course of extending the index.)
 | G13-1 | Clay datum vs. bare gap only one-directional — **proved as biconditional** (`clayMassGapDatum_iff_gap_of_projector`: one condition under V1 + non-degeneracy) |
 | G13-2 | Clay statement's exact distance from the bare gap unstated — **sandwiched** (`clayStatement_gap_nontriviality`, `clayStatement_of_gap_of_projector`: the distance is exactly V1) |
 | G13-3 | Single-state gap only contrapositive — **existential form proved** (`clayDatum_lowTimeCutoff`: witness weight vanishes below a positive cutoff) |
+| G19-1 | Clay-criteria material re-verified against the current corpus — **all factual claims hold** (9,457 `YM/` files, 0 `sorry`/0 `axiom`; `Challenge`/`Solution`/`Construction` 6/10/42 lines; the two disclaiming mass-gap comments; empty connection/holonomy grep; `PublicTheory.lean` refs accurate); no verbatim duplication between `CLAY_CRITERIA_AUDIT.md` and this document (0 of 75 candidate sentences) |
+| G19-2 | Unnecessary declaration in the Clay layer — **removed** (`clayStatement_iff_datum`, the former G11-5: a definitional unfolding of `ClayStatement`, proof `Iff.rfl`); register row corrected; all citations updated |
+| G19-3 | Clay layer otherwise — **clean** (every remaining declaration load-bearing; the `g` parameter kept deliberately as C1's ledger despite G11-4; criteria C1–C6 coverage complete) |
 
 ## §IX.7 Verification of the fifth pass
 
@@ -1792,9 +1795,11 @@ visibly, never silently):
 
 ## §XV.4 Final statement of the corpus, after the Clay formalization
 
-`clayStatement_iff_datum`: the Clay statement holds exactly when, for some
-scale, the named datum holds. Everything between the datum and the gap is
-proved (Audits I–XII); what remains is the datum — whose mass-gap content
+By `ClayStatement`'s definition (G11-1): the Clay statement holds exactly
+when, for some scale, the named datum holds. (The sixth pass recorded this
+reading as a theorem, `clayStatement_iff_datum`; the nineteenth pass
+removed it as a definitional unfolding — register G19-2.) Everything
+between the datum and the gap is proved (Audits I–XII); what remains is the datum — whose mass-gap content
 is the Clay problem itself by the convergence theorem (G9-3: datum ⟺ gap
 given V1), plus the identification of C1 and the generativity of C3, both
 unstatable in the public API and carried as named hypotheses. The corpus's
@@ -1807,7 +1812,8 @@ Recorded in the cumulative index (§IX.6). G11-1 Clay criteria formalized
 (`ClayMassGapDatum`, `ClayStatement`, `ClayNontriviality`); G11-2
 discharge/complete/closure composed; G11-3 nontriviality proved independent
 of the bare gap; G11-4 group-specificity proved absent (datum group-blind);
-G11-5 Clay statement reduced to one datum per scale.
+G11-5 Clay statement reduced to one datum per scale — withdrawn at pass 19
+(G19-2: the recorded theorem was the definition of `ClayStatement`).
 
 ## §XV.6 Verification of the sixth completion pass
 
@@ -1824,12 +1830,16 @@ G11-5 Clay statement reduced to one datum per scale.
   'YangMills.clayStatement_iff_datum'           depends on axioms: [propext, Classical.choice, Quot.sound]
   ```
   The module still declares **no `axiom`** and contains **no `sorry`**; no
-  pre-existing theorem statement was changed in this pass.
+  pre-existing theorem statement was changed in this pass. (Pass 19 note:
+  `clayStatement_iff_datum`, audited above, was removed at pass 19 as a
+  definitional unfolding — register G19-2; this log is the verbatim pass-6
+  record.)
 * Baseline regression — `MassGap.lean`, `Confinement.lean`,
   `ConfinementEvidence.lean` recompiled, each exit 0, no output.
 * One compile error during authorship, caught and fixed before commit: the
   biconditional of G11-4 was missing its closing anonymous constructor
-  bracket, and G11-5 required the implicit theory parameters pinned by
+  bracket, and G11-5 (withdrawn at pass 19, G19-2) required the implicit
+  theory parameters pinned by
   named arguments (`ClayStatement (H := H) (Labels := Labels) g`) — the
   header-only elaborator could not otherwise fix them.
 * This Part appended; §IX.6 extended to 63 entries across eleven passes;
@@ -1893,7 +1903,9 @@ modulo the C1 identification, each conjunct now exactly characterized.
 ## §XVI.4 Standing after the seventh pass
 
 The corpus's final form is unchanged in substance and sharper in detail:
-`clayStatement_iff_datum` (G11-5) with the datum now fully dissected —
+`ClayStatement`'s definition — the one-datum existential (G11-1; its
+pass-6 "theorem" G11-5 withdrawn at pass 19, G19-2) — with the datum now
+fully dissected —
 non-degeneracy exactly characterized (G12-2), the junk class closed
 (G12-1), the witness structure exhibited (G12-3, G12-4). What remains for
 the Clay criteria is exactly what remained after the fifth and sixth
@@ -2014,3 +2026,60 @@ the definitive boundary of the corpus.
   the deprecated `push_neg` tactic — replaced by a direct term proof).
 * This Part appended; §IX.6 extended to 70 entries across thirteen passes;
   changed files re-hashed in `SOURCES.sha256`.
+
+---
+
+# Part XVIII — the nineteenth completion pass: the Clay-criteria material reviewed, unnecessary content removed
+
+The review demand: *"Carefully review Clay's criteria and remove any
+unnecessary content from the linked material."* Method: re-verify every
+factual claim of `CLAY_CRITERIA_AUDIT.md` against the current corpus;
+quantify duplication between the Clay documents; audit every declaration
+of the Lean Clay layer (Audits XIII–XV) for load-bearing content. Register
+entries G19-1 … G19-3.
+
+## §XVIII.1 Review findings (G19-1, G19-3)
+
+* Every factual claim of `CLAY_CRITERIA_AUDIT.md` re-verified and holding
+  at the current tip: 9,457 `YM/` Lean files, 0 `sorry`/0 `axiom`;
+  `Challenge.lean`/`Solution.lean`/`Construction.lean` at 6/10/42 lines;
+  the only two mass-gap mentions in `YM/` are the disclaiming comments
+  (`GridMerge.lean:10`, `Damping.lean:8`); the connection/holonomy grep
+  over `YM/Fields/` and `YM/Independent/` is empty; the `PublicTheory.lean`
+  line references are accurate. No stale content — nothing removable on
+  factual grounds.
+* No verbatim duplication between the two Clay documents: of 75 candidate
+  sentences (>90 characters) in `CLAY_CRITERIA_AUDIT.md`, 0 appear in this
+  document — the two texts are deliberate self-contained paraphrases, and
+  trimming either would break the ledger's self-containment. Nothing
+  removable on duplication grounds.
+* Criterion coverage is complete and honest: C2–C4 formalized as far as
+  the public API carries them; C1's identification and C3's full
+  generativity carried as named hypotheses (the `g` parameter of
+  `ClayMassGapDatum` is provably inert — G11-4 — but kept deliberately as
+  C1's ledger); C5 honored per group; C6 out of scope. No unnecessary
+  criterion content.
+
+## §XVIII.2 The removal (G19-2)
+
+Exactly one unnecessary declaration was found in the Clay layer and
+removed: `clayStatement_iff_datum` (the sixth pass's G11-5). Its
+statement, `ClayStatement g ↔ ∃ m T, ClayMassGapDatum g T m`, is
+`ClayStatement`'s definition (Audit XIII) verbatim, and its proof was
+`Iff.rfl` — a definitional unfolding recorded as a theorem, carrying no
+mathematical content. Removed from Audit XIII; the G11-5 register row
+marked withdrawn; every citation (§XV.4, §XV.5, §XV.6, §XVI.4, and the
+audit document's addendum) updated with a pass-19 note.
+`ClayStatement` itself stays: it is load-bearing (G13-2, G13-2b).
+
+## §XVIII.3 Verification of the nineteenth pass
+
+* `MassGapEvidence.lean` — `clayStatement_iff_datum` removed (module
+  1924 → 1918 lines); recompiled: **exit 0, no output**; axiom audit of
+  the remaining Clay declarations clean ([propext, Classical.choice,
+  Quot.sound] only); no `axiom`, no `sorry`.
+* Baseline regression — `MassGap.lean`, `Confinement.lean`,
+  `ConfinementEvidence.lean`, each exit 0, no output.
+* This Part appended; §IX.6 extended with G19-1 … G19-3; the audit
+  document's addendum updated; changed files re-hashed in
+  `SOURCES.sha256`.

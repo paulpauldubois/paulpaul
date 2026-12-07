@@ -375,13 +375,17 @@ requirement list into machine-checked form in the public language
   provably interchangeable between gauge groups, so C1's
   group-specificity is exactly the unformalized remainder.
 * **Part VII is unchanged as a program.** The formalization does not
-  shorten it; it states it exactly. `clayStatement_iff_datum`: the Clay
-  statement holds iff the datum holds for some scale — and by the
-  convergence theorem (G9-3) the datum's mass-gap content *is* the Clay
-  problem.
+  shorten it; it states it exactly. By `ClayStatement`'s definition
+  (=: ∃ m T, datum), the Clay statement holds iff the datum holds for some
+  scale — and by the convergence theorem (G9-3) the datum's mass-gap
+  content *is* the Clay problem. (Pass 19: the pass-6 theorem
+  `clayStatement_iff_datum` of this reading was removed as a definitional
+  unfolding — register G19-2 of `MASS_GAP_EVIDENCE.md`.)
 
 Verdict unchanged: **the corpus does not meet the Clay criteria.** What
 changed is that its distance from them is now a typed object,
 machine-checked, with every step between the datum and the gap proved and
 audited (0 errors, 0 warnings, 0 sorries, 0 axioms; axiom audit round 10
-clean on all six new declarations).
+clean on the new declarations — six at pass 6; five remain after pass 19
+removed `clayStatement_iff_datum` as a definitional unfolding, register
+G19-2).
