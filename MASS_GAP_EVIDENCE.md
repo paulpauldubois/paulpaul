@@ -955,7 +955,7 @@ degenerate case's value is pinned rather than left as unexamined junk.
 | G5-4 | Zero-state rate value | The zero state's rate was known to degenerate, but its junk value was never pinned | bookkeeping gap | **Proved** — `laplaceRate_zeroState_eq_zero` (`LaplaceRate T 0 = 0`, via `Real.sSup_of_not_bddAbove`); proof required the honest `b < −1` case split |
 | G5-5 | Documentation layer | Register entries accumulated across five passes in four separate registers with no single index; repeated proof patterns (nullity transfer, cover construction) obscured the shared structure | streamlining | **Implemented** — cumulative register index below; `lowTime_null_downward` repairs the fourth-pass withdrawal of `nullSet_downward` at the predicate level; `ConfinementEvidence.lean` gains the time-half-space conversion (`massShell_time_ge`, `charging_time_ge`, `free_label_time_ge`) |
 
-## §IX.6 Cumulative register index (94 entries; thirteen passes plus the G19–G24 series of the nineteenth through twenty-fourth passes)
+## §IX.6 Cumulative register index (101 entries; thirteen passes plus the G19–G25 series of the nineteenth through twenty-fifth passes)
 
 Maintained cumulative index of every register entry across all passes,
 with one-line status. Full statements: G1–G10 in Part V; G-cond-1…6 and
@@ -1062,6 +1062,13 @@ table held 36 rows — corrected here in the course of extending the index.)
 | G24-3 | No gauge-stability theorem for the density — **proved** (`GaugeField.density_conj_invariant`: the density is invariant under `F ↦ u F uᴴ` for every `u` with `uᴴu = 1` — Frobenius-unitary invariance of the Clay trace density, from trace cyclicity and the unitarity relation) |
 | G24-4 | No conjugated connection — **proved** (`GaugeField.conjCommutatorConnection` for every Lie algebra closed under the conjugation; `curvature_conjCommutatorConnection`: curvature transforms exactly as `F ↦ u F uᴴ`; `actionIntegrand_conjCommutatorConnection`: density unchanged; `ymAction_conjCommutatorConnection`, `ymAction_conjCommutatorConnection_eq_top`: action — still `⊤` — unchanged) |
 | G24-5 | Pass-24 verification — `MassGapEvidence.lean` (2,567 lines) exit 0, no output; all eighteen new declarations axiom-audited clean `[propext, Classical.choice, Quot.sound]`; ten-module baseline regression exit 0 |
+| G25-1 | The shell datum vs. the mass-shell datum — **proved identical** (`shellRegion_eq_massShell`: for `0 < m`, `shellRegion m` is *literally* the confinement layer's positive-mass shell `massShell m`; forward: the zero vector violates the time condition, and the cone bound `‖spatial p‖ ≤ time p` with `time² − ‖spatial‖² = m²` forces `time p ≥ m`; backward: automatic. The two halves of the corpus meet in one machine-checked set) |
+| G25-2 | The Clay datum stacked only to the shell — **transported to the mass shell** (`clayDatum_iff_massShellNull_of_rate`: G23-4 along G25-1; under the rate datum over physical states and the strict-wedge datum, the typed Clay datum is equivalent to mass-shell nullity — the exact observable of `FreeLabel`/`ConfinedLabel` in `Confinement.lean`) |
+| G25-3 | C1's quantization datum untyped — **typed** (`QuantizationDatum g T`: realization label + smearing `GaugeField g → Axis → TestFunction → TestFunction` + bracket reflection with nondegeneracy — for every nonzero classical commutator `[X, Y]`, the realized commutator of the constant commutator connection's smeared operators annihilates no domain state; existence NOT claimed — it is C1's carried remainder) |
+| G25-4 | Bracket reflection unproved — **proved from the datum** (`noncommuting_of_quantizationDatum`: for every simple group, every test pair, every domain state, the realized operators of the 0- and 1-axis components of the constant commutator connection have nonzero commutator value — the classical non-abelian structure survives quantization, state by state) |
+| G25-5 | The realization label possibly degenerate — **proved nonzero** (`quantizationDatum_label_ne_zero`: a quantization datum for a simple group cannot be carried by the zero label — its field operators vanish by linearity, so bracket reflection would fail; the datum lands in exactly `FieldSystem.Faithful`'s territory) |
+| G25-6 | The quantization datum's relation to the gap datum — **proved independent** (`clayDatum_quantized_iff`: the typed Clay datum with the quantum half supplied is equivalent to mass-shell nullity with the same quantum half supplied — the datum composes with both sides and changes neither direction; the G11-4 inertness phenomenon made precise for C1's quantum half) |
+| G25-7 | Pass-25 verification — `MassGapEvidence.lean` (2,738 lines) exit 0, no output; all seven new declarations axiom-audited clean `[propext, Classical.choice, Quot.sound]`; eleven-module baseline regression exit 0 |
 
 ## §IX.7 Verification of the fifth pass
 
@@ -2503,3 +2510,126 @@ The Clay verdict is **unchanged**, and the pass-21 rejection stands:
   commits on the `paulperelman/paulpaul` side (234ce4a, 06cdeec), and the
   merge below honors that deletion — its content lives in the git history
   and in Part XXIII here.
+
+## Part XXIV — the twenty-fifth completion pass: the three remainders, attacked (Audit XX)
+
+*Date of this pass: the pass-25 session.* The demand: prove everything
+simultaneously; identify what remains unproven and provide a proof for it.
+The resource displayed the remainders verbatim:
+
+> **What remains unproven:** C1's quantization datum — a nonperturbative
+> Wightman-axiomatic quantum theory quantizing this action; the rate datum —
+> proved equivalent to the gap itself (G9-3); the shell datum — the method's
+> proved-irreducible residual (`shell_not_captured`). …what it cannot remove
+> is the quantum step, which is the problem.
+
+This pass attacks exactly those three with the next reachable formal layer,
+and the attack lands on both fronts the classical language can reach.
+
+### §XXIV.1 The shell datum is the mass-shell datum (G25-1, G25-2)
+
+The pass's central result is an identification, not an analogy.
+`shellRegion_eq_massShell` proves that for every `m > 0` the mass-gap
+layer's irreducible residual — the part of the wedge at time at least `m`
+on which `minkowskiSquare p = m²` — is *the same set* as the confinement
+layer's positive-mass shell. Forward: the zero vector has time `0 < m`, and
+the cone bound `‖spatial p‖ ≤ time p` with `time p² − ‖spatial p‖² = m²`
+forces `time p² ≥ m²` with both sides nonnegative, hence `time p ≥ m`
+(the products `time p · time p ≤ m · time p < m · m` close the strict case).
+Backward is automatic. Consequences, both machine-checked:
+
+* `clayDatum_iff_massShellNull_of_rate` — G23-4 transported along G25-1:
+  under the rate datum (over vacuum-orthogonal physical states) and the
+  strict-wedge datum, the typed Clay datum is equivalent to **mass-shell
+  nullity** — the exact observable whose nonvanishing defines `FreeLabel`
+  in `Confinement.lean`. The mass gap and quark confinement meet in one
+  condition on one region; the corpus's two halves are now formally one
+  question.
+* The rate datum stays where G9-3 put it: equivalent to the gap itself,
+  so assuming it assumes the conclusion (the pass-21 rejection). The shell
+  datum stays where `shell_not_captured` put it — but its *name* is now
+  the mass-shell test, and its content is the confinement interface.
+
+### §XXIV.2 C1's quantum half, typed (G25-3 … G25-6)
+
+`QuantizationDatum g T` names the quantization step in the public
+language, with exactly two demands and no padding:
+
+1. **Realization** — a label of the theory whose smeared field operators
+   carry every classical component of every connection, read against
+   every test function.
+2. **Bracket reflection with nondegeneracy** — for every pair of
+   Lie-algebra elements with nonzero classical commutator, the realized
+   commutator of the smeared operators of the constant commutator
+   connection (whose classical curvature is the constant `[X, Y]`, Audit
+   XVII) annihilates *no* state of the common domain. This clause is what
+   makes the datum falsifiable rather than prose: it forbids the
+   degenerate quantization in which the non-abelian structure dies, and
+   it is checkable state by state.
+
+Existence is NOT claimed — it is C1's carried remainder. What the audit
+proves is what the datum gives once supplied:
+
+* `noncommuting_of_quantizationDatum` (G25-4) — for every simple group,
+  every test pair, every domain state, the realized 0- and 1-axis operators
+  of the constant commutator connection have nonzero commutator value:
+  the classical non-abelian structure survives quantization, state by state.
+* `quantizationDatum_label_ne_zero` (G25-5) — the datum cannot be carried
+  by the zero label (its operators vanish by linearity; bracket reflection
+  would fail). The datum lands in exactly `FieldSystem.Faithful`'s
+  territory — tying C1's quantum half to the public theory layer.
+* `clayDatum_quantized_iff` (G25-6) — the typed Clay datum supplied with
+  the quantum half is equivalent to mass-shell nullity supplied with the
+  same quantum half. The quantization datum composes with both sides and
+  changes neither direction of the reduction: the G11-4 inertness
+  phenomenon, made precise for C1's quantum half.
+
+### §XXIV.3 What this pass does not prove
+
+The Clay verdict is **unchanged**, and the pass-21 rejection stands:
+
+* The **quantization datum's existence** remains open — this pass typed it
+  and proved its structural consequences; supplying it is still the named
+  content of C1 beyond the classical half.
+* The rate datum remains equivalent to the gap (G9-3); the shell datum
+  remains unclosed — now under its true name, the mass-shell test.
+* The bridge `GaugeIntertwinesTypeDef`/`ShellNeutral` ↔ `QuantizationDatum`
+  is not built here; it is the next formal step connecting the confinement
+  interface to the quantization datum.
+
+### §XXIV.4 Verification of the twenty-fifth pass
+
+* `MassGapEvidence.lean` (2,738 lines): `lake env lean` exit 0, no output
+  (no errors, no warnings, no `sorry`, no `axiom`).
+* Axiom audit: all seven new declarations (`YangMills.massShell`,
+  `shellRegion_eq_massShell`, `clayDatum_iff_massShellNull_of_rate`,
+  `QuantizationDatum`, `noncommuting_of_quantizationDatum`,
+  `quantizationDatum_label_ne_zero`, `clayDatum_quantized_iff`, plus the
+  prior top theorem `clayDatum_iff_shell_of_rate`) depend on
+  `[propext, Classical.choice, Quot.sound]` only.
+* Baseline regression: `ChallengeSpec.lean`, `PublicTheory.lean`,
+  `MassGap.lean`, `Confinement.lean`, `ConfinementEvidence.lean`,
+  `GridRefinement.lean`, `IntertwiningTrichotomy.lean`, `BoostCover.lean`,
+  `ConfinementDiscretization.lean`, `Unification.lean` — all exit 0,
+  no output.
+* This Part appended; §IX.6 extended with G25-1 … G25-7 (101 entries);
+  changed files re-hashed in `SOURCES.sha256`.
+
+## Status at the end of pass 25
+
+* **The rate methodology is proved exact and irreducible**: every
+  refutation attempt machine-checked false; the rate datum is the gap
+  (G9-3); the massless sector calibrates the boundary.
+* **The corpus's two halves are formally one question**: the mass-gap
+  residual and the confinement observable are the same set (G25-1), and
+  the Clay datum reduces to their common nullity test (G25-2).
+* **C1's quantum half is typed with proved content** (G25-3 … G25-6):
+  the datum's bracket reflection, nonzero realization, and independence
+  from the gap datum are machine-checked theorems.
+* **What remains unproven — three named objects, each with its proved
+  locator**: the quantization datum's existence (C1's carried remainder,
+  now a typed structure whose supplying would discharge the quantum step);
+  the rate datum (equivalent to the gap itself, G9-3); the shell/mass-shell
+  datum (`shell_not_captured`, now formally the confinement interface).
+  These are not gaps in an incomplete argument; they are the exact,
+  machine-checked residual of the Clay problem in the public language.

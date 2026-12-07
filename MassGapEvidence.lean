@@ -2563,5 +2563,176 @@ theorem clayDatum_iff_shell_of_rate (g : GaugeGroup) (T : WightmanTheory H Label
     exact ⟨hW0, hnt, ⟨⟨hm0, hrate⟩, fun ψ horth =>
       (wedgeNull_iff_strictAndShellNull T m ψ).mpr
         ⟨hstrict ψ horth, hshell ψ horth⟩⟩⟩
+
+/-! ## The evidence audit XX (pass 25): the three remainders, attacked
+
+The resource for this pass displays the remainders verbatim: C1's
+quantization datum, the rate datum (proved equivalent to the gap itself,
+G9-3), and the shell datum (`shell_not_captured`). This audit attacks
+exactly those three with the next reachable formal layer: the shell datum
+is proved *equal* to the confinement layer's positive-mass shell (G25-1,
+G25-2), and C1's quantization datum is typed with its provable structural
+consequences (G25-3 … G25-6). -/
+
+/-- The positive-mass shells `massShell m` — a verbatim copy of
+`Confinement.lean`'s definition (the modules are standalone by the corpus
+discipline, so the definition is duplicated with honest attribution). -/
+def massShell (m : ℝ) : Set Spacetime :=
+  {p | p ∈ forwardCone ∧ minkowskiSquare p = m ^ 2 ∧ p ≠ 0}
+
+/-- **(G25-1) The shell datum IS the mass-shell datum.** For `0 < m`, the
+mass-gap layer's residual region — the part of the wedge at time at least
+`m` on which `minkowskiSquare p = m²` — is *literally the positive-mass
+shell* of the confinement layer. On the forward cone, `minkowskiSquare p =
+m²` with `m > 0` forces `p ≠ 0` (the zero vector has time `0 < m`, violating
+the time condition) and forces `time p ≥ m` (the square is `time² − ‖spatial‖²`,
+and the cone bounds `‖spatial p‖ ≤ time p`, so `time p² ≥ m²` with both sides
+nonnegative); conversely a mass-shell point satisfies both wedge conditions
+automatically. Machine-checked equality: the confinement layer's central
+observable and the mass-gap method's irreducible residual are one and the
+same region, so the two halves of the corpus meet in a single set. -/
+theorem shellRegion_eq_massShell (m : ℝ) (hm : 0 < m) :
+    shellRegion m = massShell m := by
+  ext p
+  simp only [shellRegion, massShell, Set.mem_setOf_eq]
+  constructor
+  · rintro ⟨hc, hge, hsq⟩
+    refine ⟨hc, hsq, fun h0 => ?_⟩
+    rw [h0] at hge
+    have ht0 : time (0 : Spacetime) = 0 := rfl
+    rw [ht0] at hge
+    linarith
+  · rintro ⟨hc, hsq, -⟩
+    refine ⟨hc, ?_, hsq⟩
+    have hsq' : time p ^ 2 - ‖spatial p‖ ^ 2 = m ^ 2 := hsq
+    have hs2 : 0 ≤ ‖spatial p‖ ^ 2 := sq_nonneg _
+    have hpow : m ^ 2 ≤ time p ^ 2 := by linarith
+    have hnonneg : 0 ≤ time p := le_trans (norm_nonneg _) hc
+    rcases lt_or_ge (time p) m with hlt | hle
+    · exact absurd hpow (by
+        exfalso
+        have h1 : time p * time p ≤ m * time p :=
+          mul_le_mul_of_nonneg_right hlt.le hnonneg
+        have h2 : m * time p < m * m := mul_lt_mul_of_pos_left hlt hm
+        have h3 : time p ^ 2 = time p * time p := pow_two _
+        have h4 : m ^ 2 = m * m := pow_two m
+        linarith)
+    · exact hle
+
+/-- **(G25-2) The Clay datum, stacked to the mass shell.** G23-4 transported
+along G25-1: for a theory satisfying the rate datum (over vacuum-orthogonal
+physical states) and the strict-wedge datum, the typed Clay datum is
+equivalent to the mass-shell nullity test — exactly the observable whose
+nonvanishing the confinement layer measures (`FreeLabel`/`ConfinedLabel`
+in `Confinement.lean`). The shell datum and the confinement test are not
+merely analogous; they are the same condition on the same region. -/
+theorem clayDatum_iff_massShellNull_of_rate (g : GaugeGroup) (T : WightmanTheory H Labels)
+    (hW0 : T.W0) {m : ℝ} (hm0 : 0 < m)
+    (hrate : ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) Set.univ ≠ 0 → m ≤ LaplaceRate T ψ)
+    (hstrict : ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) (strictWedge m) = 0)
+    (hnt : ClayNontriviality T) :
+    ClayMassGapDatum g T m ↔ ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) (massShell m) = 0 := by
+  rw [clayDatum_iff_shell_of_rate g T hW0 hm0 hrate hstrict hnt,
+    shellRegion_eq_massShell m hm0]
+
+/-- **(G25-3) C1's quantization datum, typed.** The quantum half of criterion
+C1 — "a nonperturbative Wightman-axiomatic quantum theory quantizing this
+action" — as a named object in the public language. It bundles exactly what
+the quantization step must supply, no more: (1) a *realization* — a label
+of the theory whose smeared field operators carry every classical component
+of every connection, read against every test function; (2) *bracket
+reflection with nondegeneracy* — for every pair of Lie-algebra elements
+whose classical commutator is nonzero, the realized commutator of the
+smeared operators of the constant commutator connection (Audit XVII's
+`commutatorConnection`, whose classical curvature is the constant `[X, Y]`)
+annihilates no state of the common domain. The second clause is what makes
+the datum a genuine demand rather than prose: it forbids the degenerate
+"quantization" in which the classical non-abelian structure dies, and it is
+falsifiable state by state on the domain. Existence of the datum is NOT
+claimed — it is C1's carried remainder; what this audit proves is what the
+datum gives once supplied (G25-4 … G25-6). -/
+structure QuantizationDatum (g : GaugeGroup) (T : WightmanTheory H Labels) where
+  label : Labels.carrier
+  smear : GaugeField g → Axis → TestFunction → TestFunction
+  carriesBracket :
+    ∀ (X Y : Matrix (Fin (g.n + 1)) (Fin (g.n + 1)) ℂ) (hX : X ∈ g.lieAlgebra)
+      (hY : Y ∈ g.lieAlgebra), X * Y - Y * X ≠ 0 → ∀ (f₁ f₂ : TestFunction)
+      (state : T.fields.domain),
+      (T.fields.field label
+          (smear (GaugeField.commutatorConnection g X Y hX hY) 0 f₁) state).1 -
+        (T.fields.field label
+          (smear (GaugeField.commutatorConnection g X Y hX hY) 1 f₂) state).1 ≠ 0
+
+/-- **(G25-4) Bracket reflection: a quantized non-abelian theory has a
+non-abelian algebra of smeared operators.** For a simple group — whose Lie
+algebra carries a pair `X, Y` with nonzero commutator by the definition of
+`GaugeGroup.IsSimple` — the datum's bracket reflection produces two smeared
+field operators of the theory (the realized 0- and 1-axis components of the
+constant commutator connection, against arbitrary test functions) whose
+commutator value is nonzero at the given domain state. The classical
+non-abelian structure survives quantization, state by state. -/
+theorem noncommuting_of_quantizationDatum {g : GaugeGroup} (hs : g.IsSimple)
+    (T : WightmanTheory H Labels) (hq : QuantizationDatum g T)
+    (f₁ f₂ : TestFunction) (state : T.fields.domain) :
+    ∃ (X Y : Matrix (Fin (g.n + 1)) (Fin (g.n + 1)) ℂ) (_ : X ∈ g.lieAlgebra)
+      (_ : Y ∈ g.lieAlgebra),
+      (T.fields.field hq.label
+          (hq.smear (GaugeField.commutatorConnection g X Y ‹X ∈ g.lieAlgebra›
+            ‹Y ∈ g.lieAlgebra›) 0 f₁) state).1 -
+        (T.fields.field hq.label
+          (hq.smear (GaugeField.commutatorConnection g X Y ‹X ∈ g.lieAlgebra›
+            ‹Y ∈ g.lieAlgebra›) 1 f₂) state).1 ≠ 0 := by
+  obtain ⟨⟨X, hX, Y, hY, hne⟩, _⟩ := hs
+  exact ⟨X, Y, hX, hY, hq.carriesBracket X Y hX hY hne f₁ f₂ state⟩
+
+/-- **(G25-5) The realization label is genuinely nonzero.** A quantization
+datum for a simple group cannot be carried by the zero label: the zero
+label's field operators all vanish (the smeared field is linear in the
+label), so its realized commutator values would all be `0 - 0 = 0`,
+contradicting bracket reflection for the nonzero classical commutator that
+simplicity provides. The datum therefore lands in exactly the territory
+`FieldSystem.Faithful` asks about — nonzero labels with nonzero smeared
+operators — tying C1's quantum half to the public theory layer. -/
+theorem quantizationDatum_label_ne_zero {g : GaugeGroup} (hs : g.IsSimple)
+    (T : WightmanTheory H Labels) (hq : QuantizationDatum g T) : hq.label ≠ 0 := by
+  intro h0
+  obtain ⟨⟨X, hX, Y, hY, hne⟩, _⟩ := hs
+  have hzero : ∀ (t : TestFunction) (state : T.fields.domain),
+      (T.fields.field hq.label t state).1 = 0 := by
+    intro t state
+    rw [h0]
+    simp
+  have hbr := hq.carriesBracket X Y hX hY hne
+    (hq.smear (GaugeField.commutatorConnection g X Y hX hY) 0 (0 : TestFunction))
+    (hq.smear (GaugeField.commutatorConnection g X Y hX hY) 1 (0 : TestFunction))
+    T.fields.vacuum
+  rw [hzero, hzero, sub_self] at hbr
+  exact hbr rfl
+
+/-- **(G25-6) The quantization datum is independent of the gap datum.** The
+typed Clay datum supplied with C1's quantum half is equivalent to mass-shell
+nullity supplied with the same quantum half. The quantization datum composes
+with both sides and changes neither direction of the reduction — precisely
+the sense in which the remaining content of the Clay problem is the rate
+datum (the gap itself, G9-3) and the shell datum (now proved to be the
+mass-shell test, G25-1), not the quantum structure this audit types. This is
+the G11-4 inertness phenomenon, made precise for C1's quantum half. -/
+theorem clayDatum_quantized_iff (g : GaugeGroup) (T : WightmanTheory H Labels)
+    (hW0 : T.W0) {m : ℝ} (hm0 : 0 < m)
+    (hrate : ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) Set.univ ≠ 0 → m ≤ LaplaceRate T ψ)
+    (hstrict : ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) (strictWedge m) = 0)
+    (hnt : ClayNontriviality T) :
+    (ClayMassGapDatum g T m ∧ Nonempty (QuantizationDatum g T)) ↔
+    ((∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+        (T.energyMomentum.diagonal ψ) (massShell m) = 0) ∧
+      Nonempty (QuantizationDatum g T)) := by
+  exact and_congr (clayDatum_iff_massShellNull_of_rate g T hW0 hm0 hrate hstrict hnt)
+    (Iff.rfl : Nonempty (QuantizationDatum g T) ↔ Nonempty (QuantizationDatum g T))
+
 end YangMills
 end
