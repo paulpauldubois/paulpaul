@@ -955,7 +955,7 @@ degenerate case's value is pinned rather than left as unexamined junk.
 | G5-4 | Zero-state rate value | The zero state's rate was known to degenerate, but its junk value was never pinned | bookkeeping gap | **Proved** — `laplaceRate_zeroState_eq_zero` (`LaplaceRate T 0 = 0`, via `Real.sSup_of_not_bddAbove`); proof required the honest `b < −1` case split |
 | G5-5 | Documentation layer | Register entries accumulated across five passes in four separate registers with no single index; repeated proof patterns (nullity transfer, cover construction) obscured the shared structure | streamlining | **Implemented** — cumulative register index below; `lowTime_null_downward` repairs the fourth-pass withdrawal of `nullSet_downward` at the predicate level; `ConfinementEvidence.lean` gains the time-half-space conversion (`massShell_time_ge`, `charging_time_ge`, `free_label_time_ge`) |
 
-## §IX.6 Cumulative register index (126 entries; thirteen passes plus the G19–G29 series of the nineteenth through twenty-ninth passes)
+## §IX.6 Cumulative register index (132 entries; thirteen passes plus the G19–G30 series of the nineteenth through thirtieth passes)
 
 Maintained cumulative index of every register entry across all passes,
 with one-line status. Full statements: G1–G10 in Part V; G-cond-1…6 and
@@ -1093,6 +1093,13 @@ table held 36 rows — corrected here in the course of extending the index.)
 | G29-3 | The cluster condition's relation to the earlier named inputs unstated — **depth-1 identified with `hcenter`** (`hcenter_of_wordCluster`: the word-level cluster condition at the one-letter word `[(ℓ, f)]` is definitionally the excitation vacuum-orthogonality of passes 26–27, i.e. G27-1's one-point content — the named assumptions of passes 26–29 are converging onto one multipoint condition) |
 | G29-4 | The Clay⟺word biconditional dependent on two named inputs — **reduced to ONE** (`clayDatum_iff_wordShellNull_of_cluster`: under W0 + W1 + W2 + rate + strict-wedge + nontriviality, the typed Clay mass-gap datum at `m` ⟺ the word-level shell datum, given ONLY the multipoint cluster condition — the vacuum's shell nullity input of G28-5 is now a theorem of the public language) |
 | G29-5 | Pass-29 verification — `MassGapEvidence.lean` (3,545 lines) exit 0 FIRST compile after the probe, no output; all four new theorems axiom-audited clean `[propext, Classical.choice, Quot.sound]`; eleven-module baseline regression exit 0 |
+| G30-1 | The empty word's role in the cyclic domain unexamined — **measured: it contributes nothing but the vacuum vector** (`domain_eq_span_vacuum_union_nonempty`: the common domain EQUALS the span of the vacuum together with the NONEMPTY words alone — the nil-word case was never extra generating content) |
+| G30-2 | The cluster condition stated only word by word — **lifted to the span** (`vacOrtho_nonemptySpan_iff_cluster`: the cluster condition is EXACTLY vacuum-orthogonality of the span of the nonempty words — the inner-product analogue of the G28-1 span extension, both directions) |
+| G30-3 | The word-to-all-states extension consumed the word datum at the empty word too — **nil case discharged** (`shellNull_all_of_nonemptyWordNull`: the empty word IS the vacuum, whose shell nullity is G29-2, a theorem — so the extension needs only the datum's NONEMPTY part) |
+| G30-4 | The word datum carried its vacuum case as an input since pass 28 — **restated at true strength** (`clayDatum_of_nonemptyWordNull`: under W0 + W1 + W2 + rate + strict-wedge + nontriviality, the NONEMPTY-word shell datum implies the typed Clay mass-gap datum) |
+| G30-5 | The Clay⟺word biconditional quantified over all words — **re-quantified over nonempty words** (`clayDatum_iff_nonemptyWordNull_of_cluster`: the typed Clay datum ⟺ the NONEMPTY-word shell datum, given ONLY the cluster condition — the datum's content is exactly its nonempty part) |
+| G30-6 | The residual's depth structure implicit — **split exactly** (`wordShellNull_iff_depthSplit`: the nonempty-word datum = depth-1 (= `hcenter`, via G29-3/G27-1) + depth-≥2 — only the depth-≥2 sector is genuinely new content) |
+| G30-7 | Pass-30 verification — `MassGapEvidence.lean` (3,714 lines) exit 0 FIRST compile after the probe, no output; all six new theorems axiom-audited clean `[propext, Classical.choice, Quot.sound]`; eleven-module baseline regression exit 0 |
 
 ## §IX.7 Verification of the fifth pass
 
@@ -3160,3 +3167,99 @@ corpus itself already deploys at `YM/Trace/Diagonal.lean`.
   G29-4). These are not gaps in an incomplete argument; they are the
   exact, machine-checked residual of the Clay problem in the public
   language.
+
+
+## Part XXIX — the thirtieth completion pass: the nil case is a theorem (Audit XXV)
+
+*Date of this pass: the pass-30 session.* The demand: prove everything
+simultaneously; identify what remains unproven and provide a proof for it.
+The quoted residual — the pass-29 three bullets — was attacked at its third
+object, the word-level cluster condition, and the attack propagated through
+the whole chain of passes 28–29: the word-level shell datum's vacuum case —
+carried as an input since pass 28 — is dead weight, because the empty word
+IS the vacuum and the vacuum's shell nullity is G29-2, a theorem.
+
+### §XXIX.1 The structural theorems (G30-1, G30-2, G30-6)
+
+* `domain_eq_span_vacuum_union_nonempty` (G30-1) — the cyclic domain EQUALS
+  the span of the vacuum together with the NONEMPTY words alone. The
+  nil-word case contributes nothing beyond the vacuum vector itself: the
+  word datum's vacuum case was never extra generating content.
+* `vacOrtho_nonemptySpan_iff_cluster` (G30-2) — the cluster condition is
+  EXACTLY vacuum-orthogonality of the span of the nonempty words (both
+  directions; the inner-product analogue of the G28-1 span extension). The
+  condition is a statement about one submodule, not an infinite family of
+  unrelated vanishing facts.
+* `wordShellNull_iff_depthSplit` (G30-6) — the nonempty-word datum splits
+  exactly into its depth-1 part (the excitation-level datum, whose
+  vacuum-orthogonality shadow is `hcenter` by G29-3/G27-1) and its
+  depth-≥2 part. Only the depth-≥2 sector is genuinely new content; the
+  residual's depth structure is now explicit.
+
+### §XXIX.2 The discharge: the nil case removed from the word datum (G30-3, G30-4, G30-5)
+
+* `shellNull_all_of_nonemptyWordNull` (G30-3) — the G28-3 extension
+  (words → domain → all states) consumed the word datum at the empty word;
+  supplying that case with G29-2, the extension needs only the datum's
+  nonempty part.
+* `clayDatum_of_nonemptyWordNull` (G30-4) — G28-4 restated at its true
+  strength: the NONEMPTY-word shell datum implies the typed Clay datum,
+  under the same G25-2 hypotheses.
+* `clayDatum_iff_nonemptyWordNull_of_cluster` (G30-5) — the headline: the
+  Clay datum ⟺ the NONEMPTY-word shell datum, given ONLY the cluster
+  condition. What stands between the confinement layer's word observable
+  and the Clay datum is now a single assumption about nonempty words, of
+  which the depth-1 half is `hcenter` (G30-6).
+
+### §XXIX.3 Attacked and found genuine (not dischargeable)
+
+* The **rate datum** remains equivalent to the gap itself (G9-3). The
+  continuity route was examined and closed: `LaplaceRate` is a supremum of
+  eventual exponential-decay bounds whose constants are existentially
+  quantified, so the rate condition is not closed in the state — the
+  density-and-continuity argument of pass 28 does not transfer, and the
+  rate datum cannot be checked on a dense subset by that route.
+* The **nontriviality datum** (`ClayNontriviality` — some vacuum-orthogonal
+  state with nonzero total mass) is independent of W0–W2: a trivial
+  one-dimensional theory satisfies W0–W2 but refutes it. It is a genuine
+  assumption that the theory is nontrivial, not a hidden theorem.
+* The **quantization datum's existence** remains open (C1's carried
+  remainder; G26-1 its first bridge half).
+
+### §XXIX.4 Verification of the thirtieth pass
+
+* `MassGapEvidence.lean` (3,714 lines): `lake env lean` exit 0, no output —
+  FIRST compile after the probe (probe cycles: `span_le`-restructured span
+  inclusions in place of span-coercion destructuring, `left; rfl` for the
+  singleton union case, and the depth-split statement's pair-cons fix).
+* Axiom audit: all six new theorems (`domain_eq_span_vacuum_union_nonempty`,
+  `vacOrtho_nonemptySpan_iff_cluster`, `shellNull_all_of_nonemptyWordNull`,
+  `clayDatum_of_nonemptyWordNull`,
+  `clayDatum_iff_nonemptyWordNull_of_cluster`, `wordShellNull_iff_depthSplit`)
+  depend on `[propext, Classical.choice, Quot.sound]` only.
+* Baseline regression: `ChallengeSpec.lean`, `PublicTheory.lean`,
+  `MassGap.lean`, `Confinement.lean`, `ConfinementEvidence.lean`,
+  `GridRefinement.lean`, `IntertwiningTrichotomy.lean`, `BoostCover.lean`,
+  `ConfinementDiscretization.lean`, `Unification.lean` — all exit 0,
+  no output.
+* This Part appended; §IX.6 extended with G30-1 … G30-7 (132 entries);
+  changed files re-hashed in `SOURCES.sha256`.
+
+## Status at the end of pass 30
+
+* **The word datum's nil case is a theorem, and the datum is restated at
+  its true strength**: the Clay datum ⟺ the NONEMPTY-word shell datum,
+  given only the cluster condition (G30-5; G30-3, G30-4). The cyclic
+  domain's vacuum-plus-nonempty-words generation (G30-1) and the span-level
+  cluster identity (G30-2) explain why: the empty word never carried
+  independent content.
+* **The residual's depth structure is explicit** (G30-6): depth-1 =
+  `hcenter` (G29-3/G27-1); depth-≥2 = genuinely new. The named assumptions
+  of passes 26–30 are one object seen at increasing depth.
+* **What remains unproven — three named objects, relocated residues**: the
+  quantization datum's existence (C1's carried remainder); the rate datum
+  (the gap itself, G9-3 — its density route examined and closed, §XXIX.3);
+  the cluster condition's depth-≥2 sector (the sole named input between the
+  confinement layer's word observable and the Clay datum, G30-5). These are
+  not gaps in an incomplete argument; they are the exact, machine-checked
+  residual of the Clay problem in the public language.
