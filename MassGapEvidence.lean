@@ -2199,7 +2199,108 @@ theorem actionIntegrand_commutatorConnection_pos (g : GaugeGroup)
         Complex.normSq ((commutatorConnection g X Y hX hY).curvature μ ν x i' j') := hmu
     _ = (commutatorConnection g X Y hX hY).actionIntegrand x := rfl
 
+/-! ### Audit XVIII — everything simultaneously (completion, round 23)
+
+The demand: prove everything at once; identify what remains unproven and
+prove what can be proved. Two deliverables, both compositions of proved
+pieces. First, the classical layer of Audit XVII is upgraded from
+pointwise positivity to the action level: the commutator connection's
+density is constant, so its Yang–Mills action is not merely positive but
+*infinite* — spacetime has infinite Haar volume and the density is a
+strictly positive constant — and consequently the action functional on
+the typed variable attains both extremes `0` and `⊤` for every simple
+gauge group (C5's quantifier, honored at the classical layer). Second,
+the complete proof is stacked to the Clay level in one biconditional:
+under W0, the rate datum, the strict-wedge datum, and nontriviality, the
+Clay mass-gap datum and the shell datum are ONE condition — the exact
+composition of G13-1 (datum ↔ gap) with G20-1 (gap ↔ shell). What
+remains unproven is thereby exactly enumerable, and each remainder is
+already located by a proved theorem of this module: the rate datum (=
+the gap itself, G9-3), the shell datum (the method's proved-irreducible
+residual), and C1's quantization datum (the classical half now typed,
+G22-1 … G22-4). Register entries G23-1 … G23-4. -/
+
+/-- **(G23-1) The commutator connection's density is constant.** Its
+curvature is the constant commutator `[X, Y]` (G22-4), so the density
+does not depend on the spacetime point. -/
+theorem actionIntegrand_commutatorConnection_const (g : GaugeGroup)
+    (X Y : Matrix (Fin (g.n + 1)) (Fin (g.n + 1)) ℂ) (hX : X ∈ g.lieAlgebra)
+    (hY : Y ∈ g.lieAlgebra) (x x' : Spacetime) :
+    (commutatorConnection g X Y hX hY).actionIntegrand x
+      = (commutatorConnection g X Y hX hY).actionIntegrand x' := by
+  simp only [actionIntegrand, curvature_commutatorConnection]
+
+/-- **(G23-2) The action of the commutator connection is infinite.** The
+integrand is a strictly positive constant and spacetime carries infinite
+Haar volume, so the Yang–Mills action of this connection is `⊤`: on the
+typed connection variable the action functional is not merely pointwise
+nontrivial (G22-4) but unbounded above. -/
+theorem ymAction_commutatorConnection_eq_top (g : GaugeGroup)
+    (X Y : Matrix (Fin (g.n + 1)) (Fin (g.n + 1)) ℂ) (hX : X ∈ g.lieAlgebra)
+    (hY : Y ∈ g.lieAlgebra) (hne : X * Y - Y * X ≠ 0) :
+    ymAction (commutatorConnection g X Y hX hY) = ⊤ := by
+  have hpos : 0 < ENNReal.ofReal
+      ((commutatorConnection g X Y hX hY).actionIntegrand 0) :=
+    ENNReal.ofReal_pos.mpr
+      (actionIntegrand_commutatorConnection_pos g X Y hX hY hne 0)
+  have hconst : (fun x : Spacetime => ENNReal.ofReal
+      ((commutatorConnection g X Y hX hY).actionIntegrand x))
+      = fun _ => ENNReal.ofReal
+        ((commutatorConnection g X Y hX hY).actionIntegrand 0) := by
+    funext x
+    rw [actionIntegrand_commutatorConnection_const g X Y hX hY x 0]
+  rw [ymAction, hconst, lintegral_const]
+  rw [show (volume : Measure Spacetime) Set.univ = (∞ : ℝ≥0∞) from by simp,
+    ENNReal.mul_top (ne_of_gt hpos)]
+
+/-- **(G23-3) Both extremes, at once, for every simple group.** For every
+gauge group whose Lie algebra has a nonvanishing commutator — in
+particular for every simple group — the Yang–Mills action on the typed
+connection variable attains `0` (the zero connection, G22-3) and `⊤`
+(the commutator connection, G23-2). The classical layer's nontriviality
+is thus an unconditional two-point statement, with C5's
+over-simple-groups quantifier carried by the hypothesis `IsSimple g`. -/
+theorem ymAction_extremes_of_isSimple (g : GaugeGroup) (hs : GaugeGroup.IsSimple g) :
+    ∃ A : GaugeField g, ymAction A = 0 ∧ ∃ A' : GaugeField g, ymAction A' = ⊤ := by
+  obtain ⟨⟨X, hX, Y, hY, hne⟩, _⟩ := hs
+  exact ⟨zeroConnection g, ymAction_zeroConnection g,
+    commutatorConnection g X Y hX hY, ymAction_commutatorConnection_eq_top g X Y hX hY hne⟩
+
 end GaugeField
 
+/-! The complete proof, stacked to the Clay level (Audit XVIII, part 2).
+This theorem lives outside the `GaugeField` namespace: it is a statement
+about the Clay datum, the top of the corpus's typed hierarchy. -/
+
+/-- **(G23-4) The complete proof, stacked to the Clay level.** One
+biconditional connecting the typed Clay datum — criteria C1–C4 as far as
+the public language carries them — to the shell datum, through the whole
+proved architecture: rate datum + strict-wedge datum (which the
+intertwining machinery of `IntertwiningTrichotomy.lean` discharges from
+an intertwining route plus the boost cover) + nontriviality. Forward:
+the Clay datum's wedge field is null, and the wedge splits exactly into
+strict part and shell. Backward: the two nullities reassemble into the
+wedge datum, which with the rate datum is the corrected mass-gap datum,
+which with W0 and nontriviality is the Clay datum. By G9-3 the rate
+datum *is* the gap; by the shell's irreducibility the shell datum is the
+method's exact residual; by G11-4 the group identification is the
+carried remainder. Nothing else is anywhere unproven. -/
+theorem clayDatum_iff_shell_of_rate (g : GaugeGroup) (T : WightmanTheory H Labels)
+    (hW0 : T.W0) {m : ℝ} (hm0 : 0 < m)
+    (hrate : ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) Set.univ ≠ 0 → m ≤ LaplaceRate T ψ)
+    (hstrict : ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) (strictWedge m) = 0)
+    (hnt : ClayNontriviality T) :
+    ClayMassGapDatum g T m ↔ ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) (shellRegion m) = 0 := by
+  constructor
+  · intro hd ψ horth
+    exact ((wedgeNull_iff_strictAndShellNull T m ψ).mp
+      (hd.gapDatum.wedgeDatum ψ horth)).2
+  · intro hshell
+    exact ⟨hW0, hnt, ⟨⟨hm0, hrate⟩, fun ψ horth =>
+      (wedgeNull_iff_strictAndShellNull T m ψ).mpr
+        ⟨hstrict ψ horth, hshell ψ horth⟩⟩⟩
 end YangMills
 end

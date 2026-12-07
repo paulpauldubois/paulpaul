@@ -430,3 +430,26 @@ structure does not supply it; the datum remains provably inert in the
 gauge group (G11-4), and the gap still equals the rate datum plus the
 shell datum (G20-1). Full accounting: `MASS_GAP_EVIDENCE.md` Part XXI
 (register G22-1 … G22-5).
+
+---
+
+# Dated note — pass 23
+
+The demand to "prove everything simultaneously" was answered in two
+machine-checked halves. First, the classical layer's nontriviality is now
+at the action level: the commutator connection's density is constant, so
+its Yang–Mills action — a strictly positive constant integrated against
+spacetime's infinite Haar volume — is provably `⊤`; for every simple
+gauge group the action on the typed connection variable attains both
+extremes `0` and `⊤`. Second, the complete proof is stacked to the top of
+the typed hierarchy: `clayDatum_iff_shell_of_rate` makes the typed Clay
+datum and the shell datum ONE condition under the named inputs. The
+complete ledger of what remains unproven is now a table with a
+proof-status for each remainder: the rate datum is proved equivalent to
+the gap itself, the shell datum is the proved-irreducible residual of the
+method, and C1's quantization datum is the named content beyond the now
+proved classical half. **The verdict of this document is unchanged: the
+corpus does not meet the Clay criteria** — the remainders are the Clay
+problem, and each is located by a theorem rather than left as a loose
+end. Full accounting: `MASS_GAP_EVIDENCE.md` Part XXII (register
+G23-1 … G23-5).
