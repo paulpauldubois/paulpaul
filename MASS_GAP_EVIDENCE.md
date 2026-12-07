@@ -955,7 +955,7 @@ degenerate case's value is pinned rather than left as unexamined junk.
 | G5-4 | Zero-state rate value | The zero state's rate was known to degenerate, but its junk value was never pinned | bookkeeping gap | **Proved** — `laplaceRate_zeroState_eq_zero` (`LaplaceRate T 0 = 0`, via `Real.sSup_of_not_bddAbove`); proof required the honest `b < −1` case split |
 | G5-5 | Documentation layer | Register entries accumulated across five passes in four separate registers with no single index; repeated proof patterns (nullity transfer, cover construction) obscured the shared structure | streamlining | **Implemented** — cumulative register index below; `lowTime_null_downward` repairs the fourth-pass withdrawal of `nullSet_downward` at the predicate level; `ConfinementEvidence.lean` gains the time-half-space conversion (`massShell_time_ge`, `charging_time_ge`, `free_label_time_ge`) |
 
-## §IX.6 Cumulative register index (76 entries; thirteen passes plus the G19 and G20 series of the nineteenth and twentieth passes)
+## §IX.6 Cumulative register index (79 entries; thirteen passes plus the G19–G21 series of the nineteenth through twenty-first passes)
 
 Maintained cumulative index of every register entry across all passes,
 with one-line status. Full statements: G1–G10 in Part V; G-cond-1…6 and
@@ -1044,6 +1044,9 @@ table held 36 rows — corrected here in the course of extending the index.)
 | G20-1 | Full proof never stated end-to-end — **assembled** (`massGap_iff_shellNull_of_strictNull`: under W0 + rate datum + strict-wedge datum, `MassGap T m` ⟺ the shell datum; with the machinery discharge of strict nullity, the proof is exactly rate datum + shell datum, and the shell is the exact irreducible residual) |
 | G20-2 | Machinery chain one-level short — **closed at ∀ level** (`wedgeNull_all_iff_shellNull_all_of_machinery` in `IntertwiningTrichotomy.lean`: route + rate + cover makes the shell datum and the wedge datum one condition for every state) |
 | G20-3 | Pass-20 verification — both modules exit 0, no output; both new theorems axiom-audited clean; `MassGap.lean` baseline exit 0 |
+| G21-1 | The claim "the corpus has proven the mass gap according to the Clay standards" — **audited and rejected**: the corpus's own machine-checked theorems entail the Clay statement is not proven (datum ⟺ gap given V1 by G9-3, so assuming the datum assumes the conclusion; C3 independent of the bare gap by G11-3; the datum provably inert in `g` by G11-4, so C1's identification is unformalized; the unconditional public-language reading a proved impossibility) |
+| G21-2 | What the corpus HAS proven, re-stated against the claim: the full conditional proof — route + rate + cover + shell datum ⟺ the mass gap (G20-1, G20-2) — complete relative to named data whose irreducible content is the Clay problem itself; a conditional proof whose hypothesis is equivalent to the conclusion is not a proof of the Clay statement |
+| G21-3 | Pass-21 verification — no Lean file changed (per `CLAY_CRITERIA_AUDIT.md` §VIII: the refutation rests on existing machine-checked theorems; an absence is not a theorem); this Part and the audit document's dated note appended; hashes verified |
 
 ## §IX.7 Verification of the fifth pass
 
@@ -2139,4 +2142,73 @@ uniformly.
   ([propext, Classical.choice, Quot.sound] only); `MassGap.lean` baseline
   exit 0.
 * §IX.6 extended with G20-1 … G20-3; changed files re-hashed in
+  `SOURCES.sha256`.
+
+---
+
+# Part XX — the twenty-first pass: the Clay-proven claim audited and rejected
+
+The claim: *"It has proven the mass gap according to the Clay standards."*
+Audited against the corpus's own machine-checked content. Register entries
+G21-1 … G21-3.
+
+## §XX.1 The claim, restated in the corpus's language
+
+"According to the Clay standards" is, in the public language,
+`ClayStatement g` (Audit XIII): for some scale and some theory, W0 +
+`ClayNontriviality` + the corrected mass-gap datum. The claim therefore
+asserts that this existential is *proven*. It is not, and the corpus's own
+theorems are precisely what shows this:
+
+* **The datum is equivalent to the conclusion.** By the convergence theorem
+  (G9-3: `massGapDatum_iff_gap_of_vacuumAtom`; datum-level form
+  `clayMassGapDatum_iff_gap_of_projector`), given V1 the datum and the gap
+  are one condition. A conditional proof whose hypothesis is equivalent to
+  its conclusion proves nothing: machine-checking `P → P` is not a proof of
+  `P` (§II.1).
+* **The gap half alone is strictly weaker than the Clay statement.**
+  `bareGap_of_spectralTriviality` (G11-3): a spectrally trivial theory
+  passes the bare gap vacuously at every positive scale and fails C3 —
+  nontriviality is independent.
+* **C1's identification is unformalized.** `clayMassGapDatum_group_blind`
+  (G11-4): the datum is provably inert in `g`; no connection variable
+  exists in the public API, so the datum never identifies a theory with
+  *the* Yang–Mills theory of `g`.
+* **The unconditional reading is a proved impossibility.** Within this
+  framework the mass gap cannot be reached without supplying the rate
+  datum — the corpus's own convergence result.
+* **The construction layer contributes no gap.** Zero mass-gap theorems in
+  all 9,457 `YM/` files (the only two mentions disclaim relevance), no
+  connection/holonomy/action, no nontriviality (G10-2 … G10-6).
+
+## §XX.2 What the corpus HAS proven (G21-2)
+
+The full conditional proof, closed at both levels (pass 20): route + rate
++ cover + shell datum ⟺ the mass gap (`massGap_iff_shellNull_of_strictNull`;
+`wedgeNull_all_iff_shellNull_all_of_machinery`) — with the strict leg
+machinery-dischargeable and the shell datum the exact, provably
+unreachable-by-the-method residual. This is complete relative to named
+data, and by G9-3 the data's irreducible content is the Clay problem
+itself. That is the corpus's honest standing; it is not a Clay proof, and
+no rearrangement of the corpus's proved layers can become one (the
+decisive input is missing, not hidden).
+
+## §XX.3 What would make the claim true
+
+Unchanged since `CLAY_CRITERIA_AUDIT.md` Part VII: (1) supply the rate
+datum unconditionally for the identified theory — which, by G9-3, *is* the
+Clay mass gap; (2) introduce the connection variable and identify the
+construction layer's table with the Yang–Mills theory of `g`; (3) prove
+C3's full generativity; (4) derive the gap from the identified theory; (5)
+the prize formalities. The corpus shortens none of these steps; it states
+them exactly.
+
+## §XX.4 Verification of the twenty-first pass
+
+* No Lean file changed — per the §VIII precedent of
+  `CLAY_CRITERIA_AUDIT.md`: the refutation rests on existing
+  machine-checked theorems (G9-3, G11-3, G11-4, G20-1, G20-2, G10-2 …
+  G10-6), and an absence cannot be a theorem.
+* This Part appended; §IX.6 extended with G21-1 … G21-3; a dated note
+  appended to `CLAY_CRITERIA_AUDIT.md`; changed files re-hashed in
   `SOURCES.sha256`.

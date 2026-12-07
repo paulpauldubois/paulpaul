@@ -389,3 +389,17 @@ audited (0 errors, 0 warnings, 0 sorries, 0 axioms; axiom audit round 10
 clean on the new declarations — six at pass 6; five remain after pass 19
 removed `clayStatement_iff_datum` as a definitional unfolding, register
 G19-2).
+
+---
+
+# Dated note — pass 21
+
+The claim that the corpus *"has proven the mass gap according to the Clay
+standards"* was audited in this pass and **rejected** — by the corpus's own
+machine-checked theorems, not by reassessment: the Clay datum is equivalent
+to the gap given V1 (G9-3), so assuming it assumes the conclusion; C3 is
+independent of the bare gap (G11-3); the datum is provably inert in the
+gauge group (G11-4), leaving C1's identification unformalized; and the
+unconditional public-language reading is a proved impossibility. Full
+accounting: `MASS_GAP_EVIDENCE.md` Part XX. **The verdict of this document
+is unchanged: the corpus does not meet the Clay criteria.**
