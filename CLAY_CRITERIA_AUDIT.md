@@ -435,8 +435,7 @@ shell datum (G20-1). Full accounting: `MASS_GAP_EVIDENCE.md` Part XXI
 
 # Dated note — pass 23
 
-The demand to "prove everything simultaneously" was answered in two
-machine-checked halves. First, the classical layer's nontriviality is now
+First, the classical layer's nontriviality is now
 at the action level: the commutator connection's density is constant, so
 its Yang–Mills action — a strictly positive constant integrated against
 spacetime's infinite Haar volume — is provably `⊤`; for every simple
