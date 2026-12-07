@@ -955,7 +955,7 @@ degenerate case's value is pinned rather than left as unexamined junk.
 | G5-4 | Zero-state rate value | The zero state's rate was known to degenerate, but its junk value was never pinned | bookkeeping gap | **Proved** — `laplaceRate_zeroState_eq_zero` (`LaplaceRate T 0 = 0`, via `Real.sSup_of_not_bddAbove`); proof required the honest `b < −1` case split |
 | G5-5 | Documentation layer | Register entries accumulated across five passes in four separate registers with no single index; repeated proof patterns (nullity transfer, cover construction) obscured the shared structure | streamlining | **Implemented** — cumulative register index below; `lowTime_null_downward` repairs the fourth-pass withdrawal of `nullSet_downward` at the predicate level; `ConfinementEvidence.lean` gains the time-half-space conversion (`massShell_time_ge`, `charging_time_ge`, `free_label_time_ge`) |
 
-## §IX.6 Cumulative register index (132 entries; thirteen passes plus the G19–G30 series of the nineteenth through thirtieth passes)
+## §IX.6 Cumulative register index (141 entries; thirteen passes plus the G19–G31 series of the nineteenth through thirty-first passes)
 
 Maintained cumulative index of every register entry across all passes,
 with one-line status. Full statements: G1–G10 in Part V; G-cond-1…6 and
@@ -1100,6 +1100,15 @@ table held 36 rows — corrected here in the course of extending the index.)
 | G30-5 | The Clay⟺word biconditional quantified over all words — **re-quantified over nonempty words** (`clayDatum_iff_nonemptyWordNull_of_cluster`: the typed Clay datum ⟺ the NONEMPTY-word shell datum, given ONLY the cluster condition — the datum's content is exactly its nonempty part) |
 | G30-6 | The residual's depth structure implicit — **split exactly** (`wordShellNull_iff_depthSplit`: the nonempty-word datum = depth-1 (= `hcenter`, via G29-3/G27-1) + depth-≥2 — only the depth-≥2 sector is genuinely new content) |
 | G30-7 | Pass-30 verification — `MassGapEvidence.lean` (3,714 lines) exit 0 FIRST compile after the probe, no output; all six new theorems axiom-audited clean `[propext, Classical.choice, Quot.sound]`; eleven-module baseline regression exit 0 |
+| G31-1 | The constructed theory not located inside the corpus's Clay layer — **located** (`wightman_of_jointExistence`: `JointExistence` — the statement the OpenAI construction proves in the shared public language — yields, for every simple gauge group, a concrete Wightman theory (W0–W3) with an explicit trace label `toLabel 4 centeredTrace` whose one-point excitations are vacuum-orthogonal; every Clay-layer theorem applies to it verbatim) |
+| G31-2 | The trace test's `centered` field unrelated to the residual's named inputs — **identified with `hcenter`** (`hcenter_of_traceTest`: for any hierarchy with `Properties`, the one-point excitations of the centered-trace label are vacuum-orthogonal — depth 1 of the cluster condition at the trace label is a THEOREM for the constructed theory, supplied by `Properties`, not assumed) |
+| G31-3 | Clay nontriviality (C3) carried as an unconditional residual object — **conditionally discharged** (`clayNontriviality_of_nonzero_traceExcitation`: one nonzero smeared vacuum excitation of the centered-trace label ➭ `ClayNontriviality`, via G12-2; the public language does not force a nonzero trace excitation, so the reduction — not an unconditional proof — is recorded) |
+| G31-4 | The correlation layer's boundary data and the confinement layer's depth-2 word observable not connected — **connected definitionally** (`boundary_target_eq_word`: the reconstruction `boundary` axiom's limit target IS `inner vac (vector (ofFn …)).1`, the two-letter word inner product — identity by `rfl`; the depth-2 sector of the residual is the boundary target read in the confinement layer's coordinates) |
+| G31-5 | The cluster condition's consequence for the correlation layer unstated — **stated and proved** (`boundary_null_of_cluster`: the full cluster condition kills EVERY two-point boundary limit of the smeared continuations, any insertion configuration) |
+| G31-6 | The trace channel's boundary data not isolated — **isolated** (`boundary_tracePair_null_of_cluster`: at the two-point configuration behind `traceTwo` — both slots the centered-trace tag — the cluster condition makes the boundary limit identically zero) |
+| G31-7 | The trace channel's short-distance singularity untested as a pointwise fact — **proved real** (`traceTwo_eventually_nonzero`: the short-distance axiom's nonzero limit constant forces `traceTwo r ≠ 0` for all sufficiently small positive `r` — the analytic face of the depth-≥2 residual is nonempty, by G31-4–G31-6 the smeared boundary limit being exactly the depth-2 word observable) |
+| G31-8 | The mass gap's address in the assembly unstated — **stated exactly** (`clayDatum_iff_nonemptyWordNull_of_hierarchy`: for ANY hierarchy with `Properties`, the typed Clay mass-gap datum at `m` ⟺ the NONEMPTY-word shell datum, given ONLY the rate datum + strict-wedge datum + cluster condition + one nonzero trace excitation — the gap enters as `hrate`, the sole scale-carrying input) |
+| G31-9 | Pass-31 verification — `MassGapEvidence.lean` (3,931 lines) exit 0 FIRST compile after the probe, no output; all eight new theorems axiom-audited clean `[propext, Classical.choice, Quot.sound]`; eleven-module baseline regression exit 0 (TraceBridge.lean's standalone-import artifact — unbuilt `HierarchyBridge` olean — pre-existing, file untouched) |
 
 ## §IX.7 Verification of the fifth pass
 
@@ -3263,3 +3272,132 @@ IS the vacuum and the vacuum's shell nullity is G29-2, a theorem.
   confinement layer's word observable and the Clay datum, G30-5). These are
   not gaps in an incomplete argument; they are the exact, machine-checked
   residual of the Clay problem in the public language.
+
+## Part XXX — the thirty-first completion pass: the mass gap's address (Audit XXVI)
+
+The question put to this pass: *where does the mass gap fit into our
+argument — and can the three residual objects be attacked all at once?*
+The lever is the shared public language: `ChallengeSpec.lean`,
+`PublicTheory.lean`, and `TraceBridge.lean` are byte-identical to the OpenAI
+construction release (`yang-mills-group/OpenAI-YM-20261028`, an
+existence-only proof assessed by a David Gross–chaired working group, with
+the mass gap explicitly outside its scope), so every theorem below applies
+verbatim to the constructed theory. Eight results (G31-1 … G31-8) place the
+mass gap's exact address and discharge what the shared language actually
+discharges.
+
+### §XXX.1 The constructed theory lands inside the Clay layer
+
+* **G31-1** (`wightman_of_jointExistence`): `JointExistence` — precisely the
+  statement the construction proves — yields, for every simple gauge group,
+  a concrete Wightman theory: Hilbert space, field labels, W0–W3, and an
+  explicit label, the hierarchy's centered-trace label
+  (`toLabel 4 centeredTrace`), whose one-point excitations are
+  vacuum-orthogonal. The theory is not an abstraction: it is an object in
+  this corpus's Clay layer, and every theorem of Parts XI–XXIX applies to
+  it verbatim.
+* **G31-2** (`hcenter_of_traceTest`): the trace test's `centered` field IS
+  `hcenter` (G29-3/G27-1) at the trace label. Depth 1 of the cluster
+  condition, at the trace channel, is a THEOREM for the constructed theory
+  — supplied by `Properties`, not assumed.
+* **G31-3** (`clayNontriviality_of_nonzero_traceExcitation`): Clay
+  nontriviality (criterion C3) follows from a single nonzero trace
+  excitation. Honest limits recorded: the public language does not force a
+  nonzero trace excitation (a vanishing trace label kills every excitation
+  by linearity while the correlation-layer test still holds), so this is a
+  reduction of the C3 datum, not an unconditional proof.
+
+### §XXX.2 The trace channel's two faces
+
+* **G31-4** (`boundary_target_eq_word`, identity by `rfl`): the
+  reconstruction `boundary` axiom's limit target is DEFINITIONALLY the
+  depth-2 word inner product. The correlation layer's boundary data and the
+  confinement layer's word observable are the same quantity in two
+  languages.
+* **G31-5/G31-6**: the full cluster condition kills every two-point boundary
+  limit, including the trace pair behind `traceTwo`.
+* **G31-7** (`traceTwo_eventually_nonzero`): the trace two-point function is
+  nonzero arbitrarily close to the origin — the short-distance singularity
+  is pointwise real. The analytic face of the depth-≥2 residual is
+  nonempty: the constructed theory's own trace data exhibits exactly the
+  multipoint content the residual names.
+
+### §XXX.3 The assembly — the mass gap's address
+
+* **G31-8** (`clayDatum_iff_nonemptyWordNull_of_hierarchy`): for ANY
+  hierarchy with `Properties`, the typed Clay mass-gap datum at `m` ⟺ the
+  NONEMPTY-word shell datum, given ONLY: the rate datum, the strict-wedge
+  datum, the cluster condition, and one nonzero trace excitation. **The mass
+  gap's address is `hrate`** — the sole input carrying a scale; everything
+  else is scale-relative to `m` or scale-free. This is the target
+  specification any gap proof for the constructed theory must satisfy.
+
+### §XXX.4 The three points, accounted honestly
+
+* **Point 1 (quantization datum's existence)** — untouched, and provably
+  out of the shared language's reach: `Properties` carries no intertwining,
+  connection, or quantization field; its four fields (wilson,
+  reconstruction, ope, nonfree) contain no datum from which C1's remainder
+  could be extracted. The second bridge half (interface ➭ datum existence,
+  G26-1's missing direction) remains outside the public language.
+* **Point 2 (rate datum)** — not closed; located exactly. G31-8 shows the
+  gap enters the assembly only as `hrate`, and G9-3's equivalence (rate
+  datum ⟺ the gap, given V1) stands: assuming it assumes the conclusion.
+* **Point 3 (cluster depth-≥2)** — half-advanced. Its depth-1 half at the
+  trace label is discharged (G31-2); its depth-2 sector is now IDENTIFIED
+  with the correlation layer's two-point boundary data (G31-4), shown
+  nonzero-analytically for the constructed theory's trace channel (G31-7),
+  and shown to be exactly what the cluster condition would nullify
+  (G31-5/G31-6) — but the sector itself is NOT closed: no axiom of the
+  shared language derives the multipoint vanishing, and G31-7 shows the
+  singularity is real, which is evidence the depth-≥2 condition is
+  intimately tied to the interacting (non-Wick, `excludes`) structure of the
+  constructed theory, not a formality.
+
+### §XXX.5 Verification record
+
+* `MassGapEvidence.lean` (3,931 lines): `lake env lean` exit 0, no output —
+  FIRST compile after the probe (probe cycles: `List.ofFn_ne_nil` replaced by
+  a length-based private helper, and the `Hierarchy.`-namespace prefixes on
+  `complexShift`/`spatialPoints`/`tensorTest`).
+* Axiom audit: all eight new theorems (`wightman_of_jointExistence`,
+  `hcenter_of_traceTest`,
+  `clayNontriviality_of_nonzero_traceExcitation`, `boundary_target_eq_word`,
+  `boundary_null_of_cluster`, `boundary_tracePair_null_of_cluster`,
+  `traceTwo_eventually_nonzero`,
+  `clayDatum_iff_nonemptyWordNull_of_hierarchy`) depend on
+  `[propext, Classical.choice, Quot.sound]` only.
+* Baseline regression: `ChallengeSpec.lean`, `PublicWilson.lean`,
+  `PublicTheory.lean`, `MassGap.lean`, `Confinement.lean`,
+  `ConfinementEvidence.lean`, `GridRefinement.lean`,
+  `IntertwiningTrichotomy.lean`, `BoostCover.lean`,
+  `ConfinementDiscretization.lean`, `Unification.lean` — all exit 0,
+  no output. (`TraceBridge.lean`'s standalone compile fails on an unbuilt
+  `HierarchyBridge` olean — a pre-existing build-order artifact; the file is
+  read-only shared language, untouched.)
+* This Part appended; §IX.6 extended with G31-1 … G31-9 (141 entries);
+  changed files re-hashed in `SOURCES.sha256`.
+
+## Status at the end of pass 31
+
+* **The mass gap's address is exact**: it enters the assembly (G31-8) as the
+  rate datum — the sole scale-carrying input — and by G9-3 it is
+  equivalent to the gap itself. The Clay residual for the constructed theory
+  is now: the rate datum; the strict-wedge datum; the cluster condition's
+  depth-≥2 sector; the nonzero trace excitation (which is precisely C3 by
+  G31-3); and the quantization datum's existence (outside the shared
+  language, `Properties` carrying no intertwining field).
+* **What this pass discharged**: the constructed theory's membership in the
+  Clay layer (G31-1); depth-1 of the cluster condition at the trace label
+  (G31-2); C3's reduction to one trace-channel existence statement (G31-3);
+  the definitional identity of the correlation layer's boundary target with
+  the confinement layer's depth-2 word observable (G31-4); the pointwise
+  reality of the trace singularity (G31-7).
+* **What remains unproven — unchanged in substance, sharpened in
+  address**: the rate datum (the gap itself, G9-3); the cluster condition's
+  depth-≥2 sector, now with a proved analytic face (G31-7) and a proved
+  coordinate identity to the boundary data (G31-4); the quantization datum's
+  existence. These are not gaps in an incomplete argument; they are the
+  exact, machine-checked residual of the Clay problem in the public
+  language — and after this pass, the residual's objects are named in the
+  same coordinates for our corpus and for the constructed theory alike.

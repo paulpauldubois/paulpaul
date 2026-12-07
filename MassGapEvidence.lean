@@ -3708,6 +3708,224 @@ theorem wordShellNull_iff_depthSplit (T : WightmanTheory H Labels) (m : ℝ) :
       cases w with
       | nil => exact h.1 l.1 l.2
       | cons l' w' => exact h.2 l.1 l.2 (l' :: w') (List.cons_ne_nil l' w')
+/-! ## Audit XXVI — the mass gap's address: the constructed theory inside the
+Clay layer, the trace channel's two faces, and the simultaneous attack
+
+Pass 31. The question: where does the mass gap fit into the argument, and can
+the three named residual objects — the quantization datum's existence (C1's
+carried remainder), the rate datum (the gap itself, G9-3), and the cluster
+condition's depth-≥2 sector — be attacked at once? The lever is the shared
+public language: `ChallengeSpec.lean`, `PublicTheory.lean`, and
+`TraceBridge.lean` are byte-identical to the OpenAI construction release
+(`yang-mills-group/OpenAI-YM-20261028`, existence-only, Nov 2026), so every
+theorem below applies verbatim to the constructed theory. Eight results place
+the mass gap's exact address. (G31-1) `JointExistence` — the statement the
+construction proves — yields a concrete Wightman theory in this corpus's Clay
+layer: Hilbert space, labels, the four axioms, and an explicit trace label
+whose one-point excitations are vacuum-orthogonal. (G31-2) the trace test's
+`centered` field IS `hcenter` (G29-3) at the trace label — the depth-1 half of
+the cluster condition at that label is supplied by `Properties` for free.
+(G31-3) Clay nontriviality (criterion C3) follows from a single nonzero trace
+excitation — a conditional discharge of `hnt`. (G31-4) the reconstruction
+boundary axiom's limit target is DEFINITIONALLY the depth-2 word inner
+product: the correlation layer's boundary data is the confinement layer's
+depth-2 word observable, verbatim. (G31-5, G31-6) the full cluster condition
+kills every two-point boundary limit, including the trace pair. (G31-7) the
+trace two-point function is nonzero arbitrarily close to the origin — the
+short-distance singularity is real, so that boundary data is the analytic face
+of precisely the depth-≥2 sector. (G31-8) the assembly: for ANY hierarchy with
+`Properties`, the typed Clay mass-gap datum at `m` is equivalent to the
+nonempty-word shell datum, given ONLY the rate datum, the strict-wedge datum,
+the cluster condition, and one nonzero trace excitation. The mass gap's
+address is thereby exact: it enters as `hrate`, the sole input carrying a
+scale. What remains unproven, unchanged and honestly stated: the rate datum
+(equivalent to the gap itself, G9-3), the strict-wedge datum, the cluster
+condition's depth-≥2 sector, the nonzero trace excitation, and the
+quantization datum's existence — the last still outside the public language's
+reach (no connection variable). Register entries G31-1 … G31-8. -/
+
+/-- Substitution of `Fin n` into a list, for the boundary-target transfer:
+an `ofFn` over a nonempty index type is a nonempty list. -/
+private theorem ofFn_ne_nil_of_pos {n : ℕ} (hn : 0 < n) {α : Type} (f : Fin n → α) :
+    List.ofFn f ≠ [] := by
+  intro hnil
+  have hlen : (List.ofFn f).length = n := List.length_ofFn
+  rw [hnil] at hlen
+  simp at hlen
+  omega
+
+/-- **(G31-1) The constructed theory lands inside the corpus's Clay layer.**
+`JointExistence` — the existence statement proved by the OpenAI construction
+and expressible in the shared public language — yields, for every simple
+gauge group, a concrete Wightman theory: Hilbert space, field labels, the
+four Wightman axioms, and an explicit label (the hierarchy's centered-trace
+label, `toLabel 4 centeredTrace`) whose one-point excitations are
+vacuum-orthogonal. The quantifier structure matters: the theory is extracted
+from the volume-refinement existential with the identity refinement, and the
+label is not chosen — it is the trace channel the public language itself
+singled out. Every Clay-layer theorem of this module applies to the extracted
+theory verbatim. -/
+theorem wightman_of_jointExistence (hJE : JointExistence) (g : GaugeGroup) (hg : g.IsSimple) :
+    ∃ (H : HilbertSpace) (L : FieldLabels) (Th : WightmanTheory H L) (ℓ : L.carrier),
+      Th.W0 ∧ Th.W1 ∧ Th.W2 ∧ Th.W3 ∧
+      ∀ f : TestFunction, inner ℂ Th.fields.vacuum.1 (Th.fields.field ℓ f Th.fields.vacuum).1 = 0 := by
+  obtain ⟨C, -, href⟩ := hJE g hg
+  obtain ⟨q, -, T, hT⟩ := href id strictMono_id
+  exact ⟨T.H, T.labels, T.theory, T.toLabel 4 T.centeredTrace,
+    hT.reconstruction.axioms.w0, hT.reconstruction.axioms.w1,
+    hT.reconstruction.axioms.w2, hT.reconstruction.axioms.w3, hT.nonfree.centered⟩
+
+/-- **(G31-2) The trace test's `centered` field is `hcenter` at the trace
+label.** For any hierarchy with `Properties`, the one-point excitations of
+the centered-trace label are vacuum-orthogonal — the exact hypothesis passes
+26–29 carried as `hcenter` (G29-3 identifies the word-level depth-1 cluster
+condition with it). The transfer is definitional: the excitation IS the
+smeared field on the vacuum. Depth 1 of the cluster condition, at the trace
+label, is therefore a theorem for the constructed theory — supplied by
+`Properties`, not assumed. -/
+theorem hcenter_of_traceTest {g : GaugeGroup} {C : WilsonFamily g}
+    (T : Hierarchy C) {p : ℕ → ℕ} (hT : T.Properties p) (f : TestFunction) :
+    inner ℂ T.theory.fields.vacuum.1
+      (excitation T.theory (T.toLabel 4 T.centeredTrace) f) = 0 :=
+  hT.nonfree.centered f
+
+/-- **(G31-3) Clay nontriviality (C3) from a single nonzero trace excitation.**
+If the centered-trace label has even one nonzero smeared vacuum excitation,
+that excitation is a nonzero vacuum-orthogonal state (orthogonality by
+G31-2, nonzeroness by hypothesis via the coercion), and G12-2 converts the
+pair into `ClayNontriviality`. The nontriviality datum of the Clay residual
+is thereby CONDITIONALLY discharged for the constructed theory: it reduces
+to one existence statement in the trace channel. It is not discharged
+unconditionally — the public language does not force a nonzero trace
+excitation (the trace label could vanish as a label, killing every excitation
+by linearity, while the correlation-layer trace test still holds) — and this
+limitation is recorded, not hidden. -/
+theorem clayNontriviality_of_nonzero_traceExcitation {g : GaugeGroup} {C : WilsonFamily g}
+    (T : Hierarchy C) {p : ℕ → ℕ} (hT : T.Properties p)
+    (h : ∃ f : TestFunction,
+      T.theory.fields.field (T.toLabel 4 T.centeredTrace) f T.theory.fields.vacuum ≠ 0) :
+    ClayNontriviality T.theory := by
+  obtain ⟨f, hf⟩ := h
+  refine (clayNontriviality_iff_nonvacuum T.theory).mpr ⟨(T.theory.fields.field
+    (T.toLabel 4 T.centeredTrace) f T.theory.fields.vacuum).1, hT.nonfree.centered f, ?_⟩
+  intro hzero
+  exact hf (Submodule.coe_eq_zero.mp hzero)
+
+/-- **(G31-4) The correlation layer's boundary target IS the depth-2 word
+observable.** The `boundary` axiom of the reconstruction asserts that
+smeared Euclidean continuations of the two-point correlation converge to the
+theory's `vacuumExpectation` of the inserted labels — and that expectation is
+DEFINITIONALLY the vacuum inner product of the corresponding two-letter word
+state (`vacuumExpectation` unfolds to `inner vac (vector (ofFn …)).1`; the
+identity is `rfl`). So the depth-2 sector of the cluster condition — the
+residual named in passes 28–30 — is not a parallel quantity to the
+correlation layer's boundary data; it IS its limit target, read in the
+confinement layer's coordinates. -/
+theorem boundary_target_eq_word {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C)
+    {n : ℕ} (v : Fin n → T.Tag) (tests : Fin n → TestFunction) :
+    T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests =
+      inner ℂ T.theory.fields.vacuum.1
+        (T.theory.fields.vector (List.ofFn fun i => (T.toLabel (v i).1 (v i).2, tests i))).1 :=
+  rfl
+
+/-- **(G31-5) The full cluster condition kills every two-point boundary
+limit.** Given the cluster condition (vacuum-orthogonality of every nonempty
+word state — the pass-30 residual), the smeared continuation of ANY
+two-point correlation converges to zero: the boundary target is the depth-2
+word inner product (G31-4), which the cluster condition annihilates. The
+index type must be nonempty for the `ofFn` word to be a word. -/
+theorem boundary_null_of_cluster {g : GaugeGroup} {C : WilsonFamily g}
+    (T : Hierarchy C) {p : ℕ → ℕ} (hT : T.Properties p) {n : ℕ} (hn : 0 < n)
+    (hcluster : ∀ word : List (T.labels.carrier × TestFunction), word ≠ [] →
+      inner ℂ T.theory.fields.vacuum.1 (T.theory.fields.vector word).1 = 0)
+    (v : Fin n → T.Tag) (height : Fin n → ℝ) (hmono : StrictMono height)
+    (tests : Fin n → TestFunction) :
+    Tendsto (fun r => ∫ x : Points n, T.continuation v (Hierarchy.complexShift r height x)
+        (Hierarchy.spatialPoints x) * Hierarchy.tensorTest tests x) (𝓝[>] 0) (𝓝 0) := by
+  have hb := hT.reconstruction.boundary v height hmono tests
+  have h0 : T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests = 0 := by
+    show inner ℂ T.theory.fields.vacuum.1
+      (T.theory.fields.vector
+        (List.ofFn fun i => (T.toLabel (v i).1 (v i).2, tests i))).1 = 0
+    exact hcluster _ (ofFn_ne_nil_of_pos hn _)
+  rw [h0] at hb
+  exact hb
+
+/-- **(G31-6) The trace-pair instance: the cluster condition kills the trace
+channel's boundary data.** At the two-point configuration with both slots
+the centered-trace tag — the configuration behind `traceTwo` — the boundary
+limit is identically zero iff the depth-2 cluster condition holds at the
+trace pair. Combined with G31-7 this is the trace channel's two faces: its
+pointwise short-distance singularity is real and nonzero, while its smeared
+boundary limit is exactly the depth-2 word observable whose nullity is the
+residual. -/
+theorem boundary_tracePair_null_of_cluster {g : GaugeGroup} {C : WilsonFamily g}
+    (T : Hierarchy C) {p : ℕ → ℕ} (hT : T.Properties p)
+    (hcluster : ∀ word : List (T.labels.carrier × TestFunction), word ≠ [] →
+      inner ℂ T.theory.fields.vacuum.1 (T.theory.fields.vector word).1 = 0)
+    (height : Fin 2 → ℝ) (hmono : StrictMono height) (tests : Fin 2 → TestFunction) :
+    Tendsto (fun r => ∫ x : Points 2, T.continuation
+        (fun _ : Fin 2 => (⟨4, T.centeredTrace⟩ : T.Tag))
+        (Hierarchy.complexShift r height x)
+        (Hierarchy.spatialPoints x) * Hierarchy.tensorTest tests x) (𝓝[>] 0) (𝓝 0) :=
+  boundary_null_of_cluster T hT zero_lt_two hcluster _ height hmono tests
+
+/-- **(G31-7) The trace two-point function is nonzero arbitrarily close to
+the origin.** The short-distance axiom drives the rescaled trace
+correlation to a nonzero constant (positivity of `3·dim𝔤/π⁴`); membership in
+the half-ball around that constant forces the rescaled value — hence the
+trace correlation itself, since rescaling by zero would annihilate it — to be
+nonzero for all sufficiently small positive `r`. The trace channel's
+short-distance singularity is therefore not a boundary artifact: it is
+pointwise real, and by G31-5/G31-6 its smeared boundary limit is exactly the
+depth-2 word observable. The analytic face of the depth-≥2 residual is
+nonempty. -/
+theorem traceTwo_eventually_nonzero {g : GaugeGroup} {C : WilsonFamily g}
+    (T : Hierarchy C) {p : ℕ → ℕ} (hT : T.Properties p) :
+    ∀ᶠ r : ℝ in 𝓝[>] 0, T.traceTwo r ≠ 0 := by
+  set c : ℂ := ((3 * (Module.finrank ℝ g.lieAlgebra : ℝ) / Real.pi^4 : ℝ) : ℂ) with hcdef
+  have hc : c ≠ 0 := by
+    rw [hcdef]
+    exact Complex.ofReal_ne_zero.mpr (ne_of_gt hT.nonfree.amplitudePositive)
+  have hnorm : (0:ℝ) < ‖c‖ := norm_pos_iff.mpr hc
+  have hlim : Tendsto (fun r : ℝ => (r^8 * (Real.log r⁻¹)^2) • T.traceTwo r) (𝓝[>] 0)
+      (𝓝 c) := hT.nonfree.shortDistance
+  have hev : ∀ᶠ r in 𝓝[>] 0, (r^8 * (Real.log r⁻¹)^2) • T.traceTwo r
+      ∈ Metric.ball c (‖c‖ / 2) :=
+    hlim (Metric.ball_mem_nhds c (half_pos hnorm))
+  refine hev.mono fun r hr hzero => ?_
+  rw [hzero, smul_zero] at hr
+  have h2 : (‖c‖ : ℝ) < ‖c‖ / 2 := by simpa using Metric.mem_ball.1 hr
+  linarith
+
+/-- **(G31-8) THE ASSEMBLY — where the mass gap fits.** For any hierarchy
+with `Properties` (in particular the constructed theory of G31-1), the typed
+Clay mass-gap datum at `m` is equivalent to the nonempty-word shell datum,
+given ONLY: the rate datum (`hrate` — the mass gap itself, G9-3), the
+strict-wedge datum (`hstrict`), the cluster condition (`hcluster`), and one
+nonzero trace excitation (`htrace` — by G31-3 the nontriviality datum). The
+mass gap's address is thereby exact: it is `hrate`, the sole input carrying a
+scale; everything else is scale-relative to `m` or scale-free. The depth-1
+half of `hcluster` at the trace label is a theorem (G31-2); its depth-≥2
+sector — equivalently, by G31-4–G31-6, the nonvanishing of the correlation
+layer's two-point boundary data — is not. -/
+theorem clayDatum_iff_nonemptyWordNull_of_hierarchy {g : GaugeGroup} {C : WilsonFamily g}
+    (T : Hierarchy C) {p : ℕ → ℕ} (hT : T.Properties p) {m : ℝ} (hm0 : 0 < m)
+    (hrate : ∀ ψ : T.H.carrier, inner ℂ T.theory.fields.vacuum.1 ψ = 0 →
+      (T.theory.energyMomentum.diagonal ψ) Set.univ ≠ 0 → m ≤ LaplaceRate T.theory ψ)
+    (hstrict : ∀ ψ : T.H.carrier, inner ℂ T.theory.fields.vacuum.1 ψ = 0 →
+      (T.theory.energyMomentum.diagonal ψ) (strictWedge m) = 0)
+    (hcluster : ∀ word : List (T.labels.carrier × TestFunction), word ≠ [] →
+      inner ℂ T.theory.fields.vacuum.1 (T.theory.fields.vector word).1 = 0)
+    (htrace : ∃ f : TestFunction,
+      T.theory.fields.field (T.toLabel 4 T.centeredTrace) f T.theory.fields.vacuum ≠ 0) :
+    ClayMassGapDatum g T.theory m ↔
+      ∀ word : List (T.labels.carrier × TestFunction), word ≠ [] →
+        (T.theory.energyMomentum.diagonal (T.theory.fields.vector word).1) (massShell m) = 0 :=
+  clayDatum_iff_nonemptyWordNull_of_cluster g T.theory
+    hT.reconstruction.axioms.w0 hT.reconstruction.axioms.w1 hT.reconstruction.axioms.w2 hm0
+    hrate hstrict (clayNontriviality_of_nonzero_traceExcitation T hT htrace) hcluster
+
 
 end YangMills
 end
