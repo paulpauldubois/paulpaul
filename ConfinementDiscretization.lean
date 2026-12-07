@@ -504,5 +504,30 @@ theorem finite_test_fooled (m : ℝ) (hm : 0 < m) (N : ℕ) :
     rw [Set.indicator_of_mem (boosted_mem_massShell hm (by positivity))]
     rfl
 
+
+/-! ## Audit II (fourteenth pass): exact capture duality
+
+The capture theorem (escaped_capture) bounds the escaped weight by ε. This
+audit makes the bookkeeping exact: the escaped weight is *exactly* the
+uncaptured weight, the measure-theoretic complement identity — nothing is
+lost and nothing double-counted between the box and its complement. The
+confinement-side transposition of the mass-gap layer's residual identity
+(the shell is the exact residual of the rate-and-covering method): here the
+residue of the box method at stage `n` is exactly the weight outside box
+`n`, and its infimum over the countable family is 0 (escaped_iInf) — the
+discretization has no residual of its own; the confinement residue lives
+entirely in the interface datum.
+-/
+
+/-- **Exact capture duality.** For every state, the escaped weight at
+stage `n` equals the total weight minus the box weight. -/
+theorem measure_escape_eq_total_sub_box (T : WightmanTheory H Labels) (ψ : H.carrier)
+    (n : ℕ) :
+    (T.energyMomentum.diagonal ψ) (escapeSet n)
+      = (T.energyMomentum.diagonal ψ) Set.univ
+        - (T.energyMomentum.diagonal ψ) (spatialBox ((n : ℝ))) := by
+  rw [escapeSet_compl n]
+  exact measure_compl (measurableSet_spatialBox ((n : ℝ))) (measure_ne_top _ _)
+
 end YangMills
 end

@@ -1047,5 +1047,116 @@ theorem captureVerdict (T : WightmanTheory H Labels) (hW0 : T.W0) (m : ℝ) (hpo
   intro L hsq hcone
   exact ⟨restPoint_shell_dilated hsq hcone hpos, shell_not_captured hsq hcone hpos⟩
 
+
+/-! ## Audit II (fourteenth pass): the shell as the exact residual
+
+The status report asserts two identities in prose that the preceding layer
+carried only inline inside a nullity proof: the wedge is the *disjoint
+union* of the strict wedge and the shell, and consequently the shell
+measure is the exact residual of the whole rate-and-covering method —
+`μ(wedgeRegion m) = μ(shellRegion m)` once the strict wedge is null. This
+audit promotes both to standalone theorems, for an *arbitrary* measure on
+spacetime, and closes the assembled chain with its final biconditional:
+under the machinery (any intertwining route + uniform rate + boost cover),
+wedge nullity and shell nullity are the same condition. Combined with
+`massGap_iff_wedgeNull` (`MassGapEvidence.lean`), the mass gap itself is,
+under the machinery, exactly the shell datum — one boundary statement, the
+irreducible residue the report describes.
+-/
+
+/-- The shell of the wedge, named: the mass shell `q = m²` inside the cone
+at time at least `m` (the region the wedge-split theorems above carry
+inline). The rest point lives here, and no admissible Lorentz map pulls it
+below the slab. -/
+def shellRegion (m : ℝ) : Set Spacetime :=
+  {p | p ∈ forwardCone ∧ m ≤ time p ∧ minkowskiSquare p = m ^ 2}
+
+theorem measurableSet_shellRegion (m : ℝ) : MeasurableSet (shellRegion m) := by
+  have hEq : shellRegion m =
+      forwardCone ∩ {p : Spacetime | m ≤ time p} ∩
+        {p : Spacetime | minkowskiSquare p = m ^ 2} := by
+    ext p
+    simp only [shellRegion, Set.mem_inter_iff, Set.mem_setOf_eq]
+    tauto
+  rw [hEq]
+  exact ((measurableSet_forwardCone.inter (measurableSet_time_ge m)).inter
+    (isClosed_eq continuous_minkowskiSquare continuous_const).measurableSet)
+
+theorem measurableSet_strictWedge (m : ℝ) : MeasurableSet (strictWedge m) := by
+  have hEq : strictWedge m =
+      forwardCone ∩ {p : Spacetime | m ≤ time p} ∩
+        {p : Spacetime | minkowskiSquare p < m ^ 2} := by
+    ext p
+    simp only [strictWedge, Set.mem_inter_iff, Set.mem_setOf_eq]
+    tauto
+  rw [hEq]
+  exact ((measurableSet_forwardCone.inter (measurableSet_time_ge m)).inter
+    (isOpen_lt continuous_minkowskiSquare continuous_const).measurableSet)
+
+/-- The wedge is exactly the disjoint union of the strict wedge and the
+shell: `q ≤ m²` splits into `q < m²` and `q = m²`. -/
+theorem wedge_eq_strict_union_shell (m : ℝ) :
+    wedgeRegion m = strictWedge m ∪ shellRegion m := by
+  ext p
+  constructor
+  · intro hp
+    rcases wedge_split m hp with hp | hp
+    · exact Set.mem_union_left _ hp
+    · exact Set.mem_union_right _ hp
+  · intro hp
+    rcases hp with hp | hp
+    · simp only [wedgeRegion, strictWedge, Set.mem_setOf_eq] at hp ⊢
+      exact ⟨hp.1, hp.2.1, le_of_lt hp.2.2⟩
+    · simp only [wedgeRegion, shellRegion, Set.mem_setOf_eq] at hp ⊢
+      exact ⟨hp.1, hp.2.1, le_of_eq hp.2.2⟩
+
+theorem strictWedge_disjoint_shell (m : ℝ) :
+    Disjoint (strictWedge m) (shellRegion m) :=
+  Set.disjoint_left.mpr fun p hp1 hp2 => by
+    simp only [strictWedge, Set.mem_setOf_eq] at hp1
+    simp only [shellRegion, Set.mem_setOf_eq] at hp2
+    rw [hp2.2.2] at hp1
+    exact absurd hp1.2.2 (lt_irrefl _)
+
+/-- **The residual identity (for every measure).** The wedge weight is the
+sum of the strict-wedge weight and the shell weight — no overlap, no gap.
+This is pure measure theory: it holds for every measure on spacetime,
+spectral or not. -/
+theorem measure_wedge_eq_add_shell (μ : Measure Spacetime) (m : ℝ) :
+    μ (wedgeRegion m) = μ (strictWedge m) + μ (shellRegion m) := by
+  rw [wedge_eq_strict_union_shell]
+  exact measure_union (strictWedge_disjoint_shell m)
+    (measurableSet_shellRegion m)
+
+/-- **The shell is the exact residual.** Once the strict wedge is null —
+which the assembled machinery (any route + uniform rate + boost cover)
+delivers — the wedge weight equals the shell weight: the entire
+rate-and-covering method captures everything strictly below the shell and
+its residue is exactly the shell. -/
+theorem measure_wedge_eq_shell (μ : Measure Spacetime) (m : ℝ)
+    (hnull : μ (strictWedge m) = 0) :
+    μ (wedgeRegion m) = μ (shellRegion m) := by
+  rw [measure_wedge_eq_add_shell, hnull, zero_add]
+
+/-- **The final biconditional of the assembled chain.** Under the machinery
+(any intertwining route + the uniform rate datum + the boost cover), wedge
+nullity and shell nullity are the same condition, for every state: what the
+subdivision-and-covering method must still be given is exactly the shell
+datum, no more and no less. -/
+theorem wedgeNull_iff_shellNull_of_machinery (T : WightmanTheory H Labels)
+    (hW0 : T.W0) {m : ℝ} (hrate : ∀ ψ : H.carrier, m ≤ LaplaceRate T ψ)
+    (r : IntertwiningRoute T) (hcover : boostCoverCondition T m) (ψ : H.carrier) :
+    (T.energyMomentum.diagonal ψ) (wedgeRegion m) = 0
+      ↔ (T.energyMomentum.diagonal ψ) (shellRegion m) = 0 := by
+  have hstrict : (T.energyMomentum.diagonal ψ) (strictWedge m) = 0 :=
+    strictWedgeNull_of_route_of_cover T hW0 m hrate ψ r hcover
+  have hkey := measure_wedge_eq_shell (T.energyMomentum.diagonal ψ) m hstrict
+  constructor
+  · intro h
+    rw [← hkey]
+    exact h
+  · intro h
+    rw [hkey, h]
+
 end YangMills
 end
