@@ -955,7 +955,7 @@ degenerate case's value is pinned rather than left as unexamined junk.
 | G5-4 | Zero-state rate value | The zero state's rate was known to degenerate, but its junk value was never pinned | bookkeeping gap | **Proved** — `laplaceRate_zeroState_eq_zero` (`LaplaceRate T 0 = 0`, via `Real.sSup_of_not_bddAbove`); proof required the honest `b < −1` case split |
 | G5-5 | Documentation layer | Register entries accumulated across five passes in four separate registers with no single index; repeated proof patterns (nullity transfer, cover construction) obscured the shared structure | streamlining | **Implemented** — cumulative register index below; `lowTime_null_downward` repairs the fourth-pass withdrawal of `nullSet_downward` at the predicate level; `ConfinementEvidence.lean` gains the time-half-space conversion (`massShell_time_ge`, `charging_time_ge`, `free_label_time_ge`) |
 
-## §IX.6 Cumulative register index (101 entries; thirteen passes plus the G19–G25 series of the nineteenth through twenty-fifth passes)
+## §IX.6 Cumulative register index (108 entries; thirteen passes plus the G19–G26 series of the nineteenth through twenty-sixth passes)
 
 Maintained cumulative index of every register entry across all passes,
 with one-line status. Full statements: G1–G10 in Part V; G-cond-1…6 and
@@ -1069,6 +1069,13 @@ table held 36 rows — corrected here in the course of extending the index.)
 | G25-5 | The realization label possibly degenerate — **proved nonzero** (`quantizationDatum_label_ne_zero`: a quantization datum for a simple group cannot be carried by the zero label — its field operators vanish by linearity, so bracket reflection would fail; the datum lands in exactly `FieldSystem.Faithful`'s territory) |
 | G25-6 | The quantization datum's relation to the gap datum — **proved independent** (`clayDatum_quantized_iff`: the typed Clay datum with the quantum half supplied is equivalent to mass-shell nullity with the same quantum half supplied — the datum composes with both sides and changes neither direction; the G11-4 inertness phenomenon made precise for C1's quantum half) |
 | G25-7 | Pass-25 verification — `MassGapEvidence.lean` (2,738 lines) exit 0, no output; all seven new declarations axiom-audited clean `[propext, Classical.choice, Quot.sound]`; eleven-module baseline regression exit 0 |
+| G26-1 | `GaugeIntertwinesTypeDef` ↔ `QuantizationDatum` bridge absent — **first half proved** (`quantizationDatum_gauge_covariant`: under the interface, the realized smeared-operator algebra of C1's quantization datum is gauge-covariant — conjugation by the gauge action yields the realized operator of the ρ-transported label) |
+| G26-2 | The Gauss-law bite point unisolated — **isolated** (`gauge_moves_charged_excitation`: a nonzero excitation of a color-charged label is moved by the gauge transformation — from covariance + `separates` alone, WITHOUT ShellNeutral; the exact kernel of the confinement argument) |
+| G26-3 | No refutation channel shared by the Clay datum and the confinement layer — **proved** (`clayDatum_forbidden_by_shellCharge`: one vacuum-orthogonal excitation charging the `m`-shell refutes the typed Clay datum at `m`, no gauge interface needed — G25-2 run in the refuting direction) |
+| G26-4 | The Clay datum's excitation-level consequence unstated — **stated** (`excitationShellNull_of_clayDatum`: under the Clay datum at `m` + excitation vacuum-orthogonality, every label's `m`-shell charge vanishes — the excitation-restricted shell datum at the gap scale) |
+| G26-5 | Gap-side confinement composition unpackaged — **packaged** (`free_label_above_gap_colorless`: under `GapCondition T m` + interface + shell neutrality + excitation vacuum-orthogonality, a free label is gauge-neutral AND charges no shell below `m` — the mass gap joined to the Gauss law in one machine-checked statement; free colored particles above the gap remain the precise boundary of the method) |
+| G26-6 | Excitation-level vs. universal confinement conflated — **separated exactly** (`allConfined_iff_excitationShellNull`: universal spectral confinement ⟺ excitation-restricted mass-shell nullity at all positive scales; the extension to all vacuum-orthogonal states is the cyclic-domain step the public language does not carry) |
+| G26-7 | Pass-26 verification — `MassGapEvidence.lean` (3,034 lines) exit 0 first compile, no output; all twenty-two new declarations (sixteen verbatim interface copies + six new bridges) axiom-audited clean `[propext, Classical.choice, Quot.sound]`; eleven-module baseline regression exit 0 |
 
 ## §IX.7 Verification of the fifth pass
 
@@ -2633,3 +2640,124 @@ The Clay verdict is **unchanged**, and the pass-21 rejection stands:
   datum (`shell_not_captured`, now formally the confinement interface).
   These are not gaps in an incomplete argument; they are the exact,
   machine-checked residual of the Clay problem in the public language.
+
+## Part XXV — the twenty-sixth completion pass: the confinement interface, joined to the Clay layer (Audit XXI)
+
+*Date of this pass: the pass-26 session.* The demand: prove everything
+simultaneously; identify what remains unproven and provide a proof for it.
+The quoted residual — the three named objects with their proved locators —
+names exactly the next reachable target that pass 25 flagged: the bridge
+between the confinement layer's gauge interface
+(`GaugeIntertwinesTypeDef`, `ShellNeutral`) and the mass-gap layer. This
+pass builds it. The candidate gauge interface now lives in the same module
+as the Clay datum (sixteen verbatim copies under the standalone-module
+discipline), and six new theorems connect the layers.
+
+### §XXV.1 The bridge to the quantization datum (G26-1, G26-2)
+
+* `quantizationDatum_gauge_covariant` (G26-1) — under the interface, the
+  realized smeared-operator algebra of C1's quantization datum (G25-3) is
+  gauge-covariant: conjugating a realized operator by the gauge action
+  yields the realized operator of the ρ-transported label. The first half
+  of the flagged bridge: the quantized algebra the datum realizes is not
+  gauge-blind; it transforms exactly as the interface's covariance clause
+  demands.
+* `gauge_moves_charged_excitation` (G26-2) — the spectral Gauss law without
+  ShellNeutral: a nonzero excitation of a color-charged label is *moved* by
+  the gauge transformation. Proof from covariance + `separates` alone. This
+  isolates the exact point where the confinement argument bites — the
+  kernel is two clauses of the interface, not the full shell-neutrality
+  datum.
+
+### §XXV.2 The shared refutation channel (G26-3, G26-4)
+
+* `clayDatum_forbidden_by_shellCharge` (G26-3) — one vacuum-orthogonal
+  excitation charging the `m`-shell **refutes the typed Clay datum at
+  `m`**, with no gauge interface needed: G25-2 run in the refuting
+  direction. The mass gap and the confinement layer now share one
+  machine-checked refutation channel.
+* `excitationShellNull_of_clayDatum` (G26-4) — the contrapositive,
+  packaged: under the Clay datum at `m` (in the G25-2 form) plus excitation
+  vacuum-orthogonality, every label's `m`-shell charge vanishes — the
+  excitation-restricted shell datum at the gap scale.
+
+### §XXV.3 The gap joined to the Gauss law (G26-5, G26-6)
+
+* `free_label_above_gap_colorless` (G26-5) — the complete public-language
+  composition in one statement: under `GapCondition T m`, the interface,
+  shell neutrality, and excitation vacuum-orthogonality, a spectrally free
+  label is gauge-neutral AND charges no shell below `m`. The mass-gap
+  methodology alone cannot establish confinement — free colored particles
+  above the gap are untouched (the proved boundary) — but what it does
+  establish, joined with the interface, is exactly this pair.
+* `allConfined_iff_excitationShellNull` (G26-6) — universal spectral
+  confinement of every label is *equivalent* to excitation-restricted
+  mass-shell nullity at all positive scales: the two readings of "no free
+  on-shell carrier" are one condition. The extension from vacuum
+  excitations to all vacuum-orthogonal states (the cyclic-domain step) is
+  not carried by the public language and remains part of the residual.
+
+### §XXV.4 What this pass does not prove
+
+The Clay verdict is **unchanged**, and the pass-21 rejection stands:
+
+* The **quantization datum's existence** remains open. G26-1 gives the
+  first half of its bridge to the interface (gauge covariance of the
+  realized algebra); the second half — that the interface datum supplies
+  or constrains the datum's existence — is not derivable from the public
+  language and remains C1's carried remainder.
+* The **rate datum** remains equivalent to the gap itself (G9-3).
+* The **shell/mass-shell datum** remains unclosed; this pass proved exactly
+  how the confinement side would supply it (G26-6 at the excitation level)
+  and what still separates the excitation level from the all-state level
+  (the cyclic-domain extension).
+* The excitation **vacuum-orthogonality hypothesis** (`hcenter`) is carried
+  explicitly in G26-3–G26-5: it is the public-language form of "the
+  excitation is a physical state," and it is not derivable from the
+  current axioms — it is part of the same residual, now named.
+
+### §XXV.5 Verification of the twenty-sixth pass
+
+* `MassGapEvidence.lean` (3,034 lines): `lake env lean` exit 0 **on the
+  first compile**, no output (no errors, no warnings, no `sorry`, no
+  `axiom`).
+* Axiom audit: all twenty-two new declarations (sixteen verbatim interface
+  copies: `measurableSet_massShell`, `excitation`, `FreeLabel`,
+  `ConfinedLabel`, `ColorCharged`, `GaugeIntertwinesTypeDef`,
+  `ShellNeutral`, `gauge_excitation`, `excitation_nonzero_of_free`,
+  `freeLabel_gauge_trivial`, `confined_of_colorCharged`,
+  `free_means_colorless`, `GapCondition`, `pow_le_of_lt_positive`,
+  `inter_massShell_lowRegion`, `free_label_mass_ge_of_massGap`; six new
+  bridges: `quantizationDatum_gauge_covariant`,
+  `gauge_moves_charged_excitation`, `clayDatum_forbidden_by_shellCharge`,
+  `excitationShellNull_of_clayDatum`, `free_label_above_gap_colorless`,
+  `allConfined_iff_excitationShellNull`) depend on
+  `[propext, Classical.choice, Quot.sound]` only.
+* Baseline regression: `ChallengeSpec.lean`, `PublicTheory.lean`,
+  `MassGap.lean`, `Confinement.lean`, `ConfinementEvidence.lean`,
+  `GridRefinement.lean`, `IntertwiningTrichotomy.lean`, `BoostCover.lean`,
+  `ConfinementDiscretization.lean`, `Unification.lean` — all exit 0,
+  no output.
+* This Part appended; §IX.6 extended with G26-1 … G26-7 (108 entries);
+  changed files re-hashed in `SOURCES.sha256`.
+
+## Status at the end of pass 26
+
+* **The corpus's two halves now share one formal object and one refutation
+  channel**: the shell datum is the mass-shell datum (G25-1), and a single
+  physical on-shell excitation refutes the Clay datum (G26-3).
+* **The confinement interface is joined to the quantization datum** (G26-1)
+  and its Gauss-law kernel is isolated (G26-2) — the pass-25-flagged next
+  step, executed.
+* **The gap-side confinement theorem is packaged** (G26-5): free carriers
+  are colorless and live above the gap; above-gap free colored particles
+  remain the proved boundary of the method.
+* **What remains unproven — three named objects, each with its proved
+  locator, plus one newly named hypothesis**: the quantization datum's
+  existence (C1's carried remainder; G26-1 is the first bridge half); the
+  rate datum (the gap itself, G9-3); the shell/mass-shell datum (the
+  confinement interface; G26-6 gives its excitation level, the cyclic-domain
+  extension remains); and the excitation vacuum-orthogonality hypothesis
+  (`hcenter`), now explicitly named as part of the same residual. These are
+  not gaps in an incomplete argument; they are the exact, machine-checked
+  residual of the Clay problem in the public language.

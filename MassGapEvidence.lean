@@ -2734,5 +2734,301 @@ theorem clayDatum_quantized_iff (g : GaugeGroup) (T : WightmanTheory H Labels)
   exact and_congr (clayDatum_iff_massShellNull_of_rate g T hW0 hm0 hrate hstrict hnt)
     (Iff.rfl : Nonempty (QuantizationDatum g T) ↔ Nonempty (QuantizationDatum g T))
 
+
+/-! ## The evidence audit XXI (pass 26): the confinement interface, joined to the Clay layer
+
+Pass 25 proved the shell datum IS the mass-shell datum (G25-1) and typed
+C1's quantization datum (G25-3). What was still missing is the *interface*
+between the confinement layer's gauge datum and the mass-gap layer. This
+audit joins them: the candidate gauge interface
+(`GaugeIntertwinesTypeDef`, `ShellNeutral` — verbatim copies of
+`Confinement.lean`'s definitions under the standalone-module discipline)
+now lives in the same module as the Clay datum, and six new theorems
+connect the two layers. -/
+
+theorem measurableSet_massShell (m : ℝ) : MeasurableSet (massShell m) := by
+  have hEq : massShell m =
+      forwardCone ∩ {p : Spacetime | minkowskiSquare p = m ^ 2} ∩
+        Set.compl {(0 : Spacetime)} := by
+    ext p
+    simp only [massShell, Set.mem_setOf_eq, Set.mem_inter_iff]
+    tauto
+  rw [hEq]
+  exact ((measurableSet_forwardCone.inter
+    (isClosed_eq continuous_minkowskiSquare continuous_const).measurableSet).inter
+    (measurableSet_singleton (0 : Spacetime)).compl)
+
+/-- One smeared field application to the vacuum (copy of `Confinement.lean`'s
+`excitation`). -/
+def excitation (T : WightmanTheory H Labels) (ℓ : Labels.carrier)
+    (f : TestFunction) : H.carrier := (T.fields.field ℓ f T.fields.vacuum).1
+
+/-- A label is **spectrally free** if some of its vacuum excitations charge a
+positive-mass shell (copy of `Confinement.lean`'s `FreeLabel`). -/
+def FreeLabel (T : WightmanTheory H Labels) (ℓ : Labels.carrier) : Prop :=
+  ∃ m : ℝ, 0 < m ∧ ∃ f : TestFunction,
+    (T.energyMomentum.diagonal (excitation T ℓ f)) (massShell m) ≠ 0
+
+/-- Spectral confinement of a label: no free on-shell carrier at all (copy of
+`Confinement.lean`'s `ConfinedLabel`). -/
+def ConfinedLabel (T : WightmanTheory H Labels) (ℓ : Labels.carrier) : Prop :=
+  ¬ FreeLabel T ℓ
+
+/-- A label is color-carrying when some gauge transformation moves it (copy of
+`Confinement.lean`'s `ColorCharged`). -/
+def ColorCharged (gauge : GaugeGroup) (ρ : ↥gauge.image → Labels.carrier ≃ₗ[ℂ] Labels.carrier)
+    (ℓ : Labels.carrier) : Prop := ∃ g : ↥gauge.image, ρ g ℓ ≠ ℓ
+
+/-- Candidate missing interface between `WightmanTheory` and `GaugeGroup`
+(copy of `Confinement.lean`'s `GaugeIntertwinesTypeDef`). -/
+structure GaugeIntertwinesTypeDef (T : WightmanTheory H Labels)
+    (gauge : GaugeGroup) where
+  ρ : ↥gauge.image → Labels.carrier ≃ₗ[ℂ] Labels.carrier
+  U : ↥gauge.image → H.Operator
+  vacuumFixed (g : ↥gauge.image) : U g T.fields.vacuum.1 = T.fields.vacuum.1
+  domainMapsTo (g : ↥gauge.image) (v : H.carrier) :
+    v ∈ T.fields.domain → U g v ∈ T.fields.domain
+  covariance (g : ↥gauge.image) (ℓ : Labels.carrier) (f : TestFunction)
+      (v : ↥T.fields.domain) :
+    U g (T.fields.field ℓ f v).1 =
+      (T.fields.field (ρ g ℓ) f
+        ⟨U g v.1, domainMapsTo g v.1 v.2⟩).1
+  separates (ℓ ℓ' : Labels.carrier) (f : TestFunction) :
+    excitation T ℓ f = excitation T ℓ' f → excitation T ℓ f ≠ 0 → ℓ = ℓ'
+
+/-- The Gauss-law-shaped datum: on-shell excitations are gauge-neutral (copy
+of `Confinement.lean`'s `ShellNeutral`). -/
+def ShellNeutral (T : WightmanTheory H Labels) (gauge : GaugeGroup)
+    (U : ↥gauge.image → H.Operator) : Prop :=
+  ∀ (g : ↥gauge.image) (ℓ : Labels.carrier) (f : TestFunction) (m : ℝ),
+    0 < m →
+    (T.energyMomentum.diagonal (excitation T ℓ f)) (massShell m) ≠ 0 →
+    U g (excitation T ℓ f) = excitation T ℓ f
+
+/-- Gauge covariance of the vacuum excitation (copy of `Confinement.lean`'s
+`gauge_excitation`). -/
+lemma gauge_excitation (T : WightmanTheory H Labels) (gauge : GaugeGroup)
+    (I : GaugeIntertwinesTypeDef T gauge) (g : ↥gauge.image) (ℓ : Labels.carrier)
+    (f : TestFunction) :
+    I.U g (excitation T ℓ f) = excitation T (I.ρ g ℓ) f := by
+  have hc := I.covariance g ℓ f T.fields.vacuum
+  show I.U g (T.fields.field ℓ f T.fields.vacuum).1 =
+    (T.fields.field (I.ρ g ℓ) f T.fields.vacuum).1
+  rw [hc]
+  exact congrArg (fun v : ↥T.fields.domain => (T.fields.field (I.ρ g ℓ) f v).1)
+    (Subtype.ext (I.vacuumFixed g))
+
+/-- A spectrally charged excitation is a nonzero state (copy of
+`Confinement.lean`'s `excitation_nonzero_of_free`). -/
+theorem excitation_nonzero_of_free {T : WightmanTheory H Labels}
+    {ℓ : Labels.carrier} {f : TestFunction} {m : ℝ}
+    (hne : (T.energyMomentum.diagonal (excitation T ℓ f)) (massShell m) ≠ 0) :
+    excitation T ℓ f ≠ 0 := by
+  intro h0
+  rw [h0] at hne
+  exact hne (diagonal_zeroState T (massShell m) (measurableSet_massShell m))
+
+/-- Every spectrally free label is gauge-fixed: no free particle carries
+color (copy of `Confinement.lean`'s `freeLabel_gauge_trivial`). -/
+theorem freeLabel_gauge_trivial (T : WightmanTheory H Labels) (gauge : GaugeGroup)
+    (I : GaugeIntertwinesTypeDef T gauge) (hphys : ShellNeutral T gauge I.U)
+    {ℓ : Labels.carrier} (hfree : FreeLabel T ℓ) (g : ↥gauge.image) :
+    I.ρ g ℓ = ℓ := by
+  obtain ⟨m, hm, f, hne⟩ := hfree
+  have h0 : excitation T ℓ f ≠ 0 := excitation_nonzero_of_free hne
+  have hh : excitation T (I.ρ g ℓ) f = excitation T ℓ f :=
+    (gauge_excitation T gauge I g ℓ f).symm.trans (hphys g ℓ f m hm hne)
+  exact (I.separates ℓ (I.ρ g ℓ) f hh.symm h0).symm
+
+/-- The confinement of quarks in the public spectral form: every
+color-carrying label is confined (copy of `Confinement.lean`'s
+`confined_of_colorCharged`). -/
+theorem confined_of_colorCharged (T : WightmanTheory H Labels) (gauge : GaugeGroup)
+    (I : GaugeIntertwinesTypeDef T gauge) (hphys : ShellNeutral T gauge I.U)
+    {ℓ : Labels.carrier} (hcharge : ColorCharged gauge I.ρ ℓ)
+    (hfree : FreeLabel T ℓ) : False := by
+  obtain ⟨g, hne⟩ := hcharge
+  exact hne (freeLabel_gauge_trivial T gauge I hphys hfree g)
+
+/-- Contrapositive summary: freeness forces color-neutrality (copy of
+`Confinement.lean`'s `free_means_colorless`). -/
+theorem free_means_colorless (T : WightmanTheory H Labels) (gauge : GaugeGroup)
+    (I : GaugeIntertwinesTypeDef T gauge) (hphys : ShellNeutral T gauge I.U)
+    {ℓ : Labels.carrier} (hfree : FreeLabel T ℓ) :
+    ¬ ColorCharged gauge I.ρ ℓ := by
+  intro hc
+  obtain ⟨g, hne⟩ := hc
+  exact hne (freeLabel_gauge_trivial T gauge I hphys hfree g)
+
+/-- Mass gap in the public language (copy of `Confinement.lean`'s
+`GapCondition`). -/
+def GapCondition (T : WightmanTheory H Labels) (m : ℝ) : Prop :=
+  0 < m ∧ ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+    T.energyMomentum.projection (LowRegion m) ψ = 0
+
+theorem pow_le_of_lt_positive {μ m : ℝ} (hμ : 0 < μ) (hμlt : μ < m) : μ ^ 2 ≤ m ^ 2 := by
+  have hle : μ ≤ m := hμlt.le
+  nlinarith [hμ.le, hle]
+
+theorem inter_massShell_lowRegion {μ m : ℝ} (hμ : 0 < μ) (hμlt : μ < m) :
+    massShell μ ∩ LowRegion m = massShell μ := by
+  ext p
+  simp only [Set.mem_inter_iff, massShell, LowRegion, Set.mem_setOf_eq]
+  refine ⟨fun ⟨hsh, _⟩ => hsh, fun hsh => ⟨hsh, ?_⟩⟩
+  obtain ⟨hcone, hsq, hne0⟩ := hsh
+  exact ⟨hcone, le_trans (le_of_eq hsq) (pow_le_of_lt_positive hμ hμlt), hne0⟩
+
+/-- The gap excludes light free carriers, and only them (copy of
+`Confinement.lean`'s `free_label_mass_ge_of_massGap`). -/
+theorem free_label_mass_ge_of_massGap (T : WightmanTheory H Labels) {m : ℝ}
+    (hmg : GapCondition T m) {ℓ : Labels.carrier} {f : TestFunction} {μ : ℝ}
+    (hμ : 0 < μ) (hμlt : μ < m)
+    (hcenter : inner ℂ T.fields.vacuum.1 (excitation T ℓ f) = 0)
+    (hne : (T.energyMomentum.diagonal (excitation T ℓ f)) (massShell μ) ≠ 0) : False := by
+  obtain ⟨-, hall⟩ := hmg
+  set v := excitation T ℓ f with hv
+  have hproj : T.energyMomentum.projection (LowRegion m) v = 0 := hall v hcenter
+  have hint := T.energyMomentum.intersection (measurableSet_massShell μ) (lattice_set m)
+  rw [inter_massShell_lowRegion hμ hμlt] at hint
+  have hshell : T.energyMomentum.projection (massShell μ) v = 0 := by
+    have hEq : T.energyMomentum.projection (massShell μ) =
+        (T.energyMomentum.projection (massShell μ)).comp
+          (T.energyMomentum.projection (LowRegion m)) := hint.symm
+    rw [hEq, ContinuousLinearMap.comp_apply, hproj]
+    exact map_zero _
+  have hreal : (T.energyMomentum.diagonal v).real (massShell μ) = 0 := by
+    have h := T.energyMomentum.diagonalIdentity (measurableSet_massShell μ) v
+    rw [hshell] at h
+    simp only [inner_zero_right] at h
+    exact Complex.ofReal_eq_zero.mp h
+  have hneTop : (T.energyMomentum.diagonal v) (massShell μ) ≠ ⊤ := measure_ne_top _ _
+  exact hne (measureReal_eq_zero_iff hneTop |>.mp hreal)
+
+/-! ### The new bridges (G26) -/
+
+/-- **(G26-1) The realized operator algebra is gauge-covariant.** Under the
+confinement interface, conjugating a realized smeared operator of C1's
+quantization datum (G25-3) by a gauge transformation yields the realized
+operator of the ρ-transported label: the quantized algebra the datum
+realizes is not gauge-blind — it transforms exactly as the interface's
+covariance clause demands. This is the first half of the pass-25-flagged
+bridge between `GaugeIntertwinesTypeDef` and `QuantizationDatum`. -/
+theorem quantizationDatum_gauge_covariant (T : WightmanTheory H Labels)
+    (gauge : GaugeGroup) (I : GaugeIntertwinesTypeDef T gauge)
+    (hq : QuantizationDatum gauge T) (A : GaugeField gauge) (μ : Axis)
+    (f : TestFunction) (g : ↥gauge.image) (v : ↥T.fields.domain) :
+    I.U g ((T.fields.field hq.label (hq.smear A μ f) v).1) =
+      (T.fields.field (I.ρ g hq.label) (hq.smear A μ f)
+        ⟨I.U g v.1, I.domainMapsTo g v.1 v.2⟩).1 :=
+  I.covariance g hq.label (hq.smear A μ f) v
+
+/-- **(G26-2) The spectral Gauss law, without ShellNeutral.** If a gauge
+transformation moves the label (`ρ g ℓ ≠ ℓ`) and the label's excitation is
+nonzero, then the gauge transformation *moves the excitation*: the vacuum
+excitation of a color-charged label cannot be gauge-invariant. Proof: the
+interface's covariance transports the excitation to the transported label's
+excitation (`gauge_excitation`); if the gauge action fixed it, the two
+excitations would coincide, and `separates` would force the label to be
+fixed — contradiction. This isolates the exact point where the Gauss-law
+argument bites: it needs only `separates` and covariance, not the shell
+neutrality datum. -/
+theorem gauge_moves_charged_excitation (T : WightmanTheory H Labels)
+    (gauge : GaugeGroup) (I : GaugeIntertwinesTypeDef T gauge)
+    (g : ↥gauge.image) {ℓ : Labels.carrier} (hmove : I.ρ g ℓ ≠ ℓ)
+    (f : TestFunction) (hne : excitation T ℓ f ≠ 0) :
+    I.U g (excitation T ℓ f) ≠ excitation T ℓ f := by
+  intro heq
+  have hsame : excitation T (I.ρ g ℓ) f = excitation T ℓ f :=
+    (gauge_excitation T gauge I g ℓ f).symm.trans heq
+  exact hmove (I.separates ℓ (I.ρ g ℓ) f hsame.symm hne).symm
+
+/-- **(G26-3) A charged shell blocks the Clay datum.** If any vacuum
+excitation is vacuum-orthogonal (the public-language form of "the excitation
+is a physical state") and charges the `m`-shell nontrivially, then the typed
+Clay datum at `m` is REFUTED — no gauge interface needed. This is G25-2 run
+in the refuting direction: the Clay datum at `m` is equivalent to mass-shell
+nullity at `m`, and a single charged, physical, on-shell excitation breaks
+that nullity. The mass gap and the confinement layer now share one
+refutation channel. -/
+theorem clayDatum_forbidden_by_shellCharge (g : GaugeGroup) (T : WightmanTheory H Labels)
+    (hW0 : T.W0) {m : ℝ} (hm0 : 0 < m)
+    (hrate : ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) Set.univ ≠ 0 → m ≤ LaplaceRate T ψ)
+    (hstrict : ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) (strictWedge m) = 0)
+    (hnt : ClayNontriviality T)
+    (hcenter : ∀ (ℓ : Labels.carrier) (f : TestFunction),
+      inner ℂ T.fields.vacuum.1 (excitation T ℓ f) = 0)
+    (hcharge : ∃ (ℓ : Labels.carrier) (f : TestFunction),
+      (T.energyMomentum.diagonal (excitation T ℓ f)) (massShell m) ≠ 0) :
+    ¬ ClayMassGapDatum g T m := by
+  intro hclay
+  obtain ⟨ℓ, f, hne⟩ := hcharge
+  exact hne ((clayDatum_iff_massShellNull_of_rate g T hW0 hm0 hrate hstrict hnt).mp hclay
+    (excitation T ℓ f) (hcenter ℓ f))
+
+/-- **(G26-4) The contrapositive, packaged: under the Clay datum, every
+vacuum-orthogonal excitation is m-shell-null.** With the Clay datum at `m`
+supplied (in the G25-2 form), the excitation-restricted shell datum holds at
+the gap scale: no label — color-carrying or not — has a free carrier exactly
+on the `m`-shell. The extension from the gap scale to all scales is exactly
+what the mass-gap methodology cannot deliver (G26-5's second conjunct is the
+precise boundary). -/
+theorem excitationShellNull_of_clayDatum (g : GaugeGroup) (T : WightmanTheory H Labels)
+    (hW0 : T.W0) {m : ℝ} (hm0 : 0 < m)
+    (hrate : ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) Set.univ ≠ 0 → m ≤ LaplaceRate T ψ)
+    (hstrict : ∀ ψ : H.carrier, inner ℂ T.fields.vacuum.1 ψ = 0 →
+      (T.energyMomentum.diagonal ψ) (strictWedge m) = 0)
+    (hnt : ClayNontriviality T) (hclay : ClayMassGapDatum g T m)
+    (hcenter : ∀ (ℓ : Labels.carrier) (f : TestFunction),
+      inner ℂ T.fields.vacuum.1 (excitation T ℓ f) = 0)
+    (ℓ : Labels.carrier) (f : TestFunction) :
+    (T.energyMomentum.diagonal (excitation T ℓ f)) (massShell m) = 0 :=
+  (clayDatum_iff_massShellNull_of_rate g T hW0 hm0 hrate hstrict hnt).mp hclay
+    (excitation T ℓ f) (hcenter ℓ f)
+
+/-- **(G26-5) Under the mass gap, free carriers are colorless and live above
+the gap.** The complete public-language composition, machine-checked in one
+statement: for a theory carrying the confinement interface and shell
+neutrality, if a label is spectrally free and its excitations are
+vacuum-orthogonal, then (1) the label is gauge-neutral (no free particle
+carries color — the Gauss law), and (2) the label charges no shell below the
+gap: its free carriers, if any, have mass at least `m`. The mass-gap
+methodology alone cannot establish confinement (free colored particles above
+the gap are untouched); what it does establish, joined with the interface,
+is exactly this pair. -/
+theorem free_label_above_gap_colorless (T : WightmanTheory H Labels) (gauge : GaugeGroup)
+    (I : GaugeIntertwinesTypeDef T gauge) (hphys : ShellNeutral T gauge I.U)
+    {m : ℝ} (hmg : GapCondition T m) {ℓ : Labels.carrier} (hfree : FreeLabel T ℓ)
+    (hcenter : ∀ (ℓ' : Labels.carrier) (f : TestFunction),
+      inner ℂ T.fields.vacuum.1 (excitation T ℓ' f) = 0) :
+    ¬ ColorCharged gauge I.ρ ℓ ∧
+      ∀ (μ : ℝ) (f : TestFunction), 0 < μ → μ < m →
+        (T.energyMomentum.diagonal (excitation T ℓ f)) (massShell μ) = 0 := by
+  refine ⟨fun hc => free_means_colorless T gauge I hphys hfree hc, fun μ f hμ hμlt => ?_⟩
+  by_contra hne
+  exact free_label_mass_ge_of_massGap T hmg hμ hμlt (hcenter ℓ f) hne
+
+/-- **(G26-6) The excitation-level shell datum is exact strong confinement.**
+Universal spectral confinement of every label is *equivalent* to the
+excitation-restricted mass-shell nullity at every positive scale — the two
+readings of "no free on-shell carrier" are one condition, machine-checked.
+This is the object the confinement side supplies toward the all-state shell
+datum; the extension from vacuum excitations to all vacuum-orthogonal states
+(the cyclic-domain step) is not carried by the public language and remains
+part of the residual. -/
+theorem allConfined_iff_excitationShellNull (T : WightmanTheory H Labels) :
+    (∀ ℓ : Labels.carrier, ConfinedLabel T ℓ) ↔
+      ∀ (ℓ : Labels.carrier) (f : TestFunction) (m : ℝ), 0 < m →
+        (T.energyMomentum.diagonal (excitation T ℓ f)) (massShell m) = 0 := by
+  constructor
+  · intro hconf ℓ f m hm
+    by_contra hne
+    exact hconf ℓ ⟨m, hm, f, hne⟩
+  · intro hall ℓ hfree
+    obtain ⟨m, hm, f, hne⟩ := hfree
+    exact hne (hall ℓ f m hm)
+
 end YangMills
 end
